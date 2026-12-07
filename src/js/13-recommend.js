@@ -73,6 +73,7 @@ function computeRecs(){
     arr = banCandidates(step.s).map(banToRec);
   } else if(kind==='pick'){
     arr = candidates({step:step}).map(h=>scorePick(h.code,{step:step}));
+    arr = lmApplyPick(arr, step);   /* v5.0 : 실전 학습 모델(영웅 세기·시너지·상성) 기여 */
     /* v4.27 : 4·5픽은 '이 카드 하나'가 아니라 '5명 완성 + 상대 최종 밴을 견딘 4:4'로 줄을 세운다
        v4.41 : 5픽은 한 걸음 더 — '최종 밴 이후 4:4'(postBanEstOf)로 줄을 세운다 */
     if(step && step.i >= 3) arr = (step.i === 4) ? blendPostBan(arr, step) : blendFinalEst(arr, step);

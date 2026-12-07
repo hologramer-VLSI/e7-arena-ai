@@ -45,6 +45,7 @@ docs/DATA_SOURCES.md     ← 데이터 출처·매일 갱신 방식 정리
 | `11-score-pick.js` | **`scorePick`** — 픽 추천 점수 본체 |
 | `12-score-preban-ban.js` | **`scorePreban`**, **`scoreBan`**, 상대 시점 점수 |
 | `13-recommend.js` | 후보 필터, **`computeRecs`**, 4·5픽 최종 조합 가중(blendFinalEst·blendPostBan) |
+| `13a-learned-model.js` | **v5.0 실전 학습 모델**(`lmApplyPick`·`lmMatchup`)·영웅 빌드(`hbCardHTML`) |
 | `14-render-estimate.js` | 렌더링, 아이콘, 예상 승률(teamEstimate), 최종 밴 정렬, 4:4 배치 |
 | `15-formation-engine.js` | 전열·후열·중앙 배치 + 특수 발동 조건 엔진, 조건 카운터 |
 | `16-battle-guide.js` | 4:4 운영 가이드, 선턴·속도 프로필, 아티팩트 대응 |
@@ -86,7 +87,22 @@ epic7-rta 와는 따로 움직인다.
    - `meta-data`: 갱신 시각만
 3. `tools/build.py` 로 `index.html` 을 다시 만들고 main 에 커밋 → GitHub Pages 가 자동 반영.
 
+4. (v5.0) `tools/refresh/hero_builds.py` — 영웅 빌드와 새 영웅
+   - 공식 영웅 목록(`epic7_hero.json`)에 사이트에 없는 영웅이 생기면 `meta-data` 영웅 표에 자동으로 붙인다.
+   - 공식 공략도감(`api.onstove.com/pub-meta/v1.0/epic7/guide/hunt/hero-detail-for-game`)에서 영웅별 많이 쓰는
+     세트 조합·아티팩트·전용 장비 강화 스킬·스탯 분포(속도·생명력·공격력·방어력·치명·치피·적중·저항 분위수).
+     주 1회 바뀌는 자료라 주가 바뀌었을 때만 전부 다시 받는다.
+   - 실전 판의 `teamBettleInfo`·`energyGauge`(collect.py 가 판마다 저장)로 랭커 실전 빌드별 승률,
+     팀 피해 비중, 받은 피해, 회복, MVP, 부활, 시작 행동 게이지(선턴 비율)를 영웅별로 모은다 → `src/data/hero-builds.json`
+5. (v5.0) `tools/learn/train.py` — 조합 승률 모델 재학습 → `src/data/learned-model.json`
+   - logit = Σ영웅 세기 + Σ같은 팀 시너지 + Σ맞대결 상성 + 선픽, L2 규제 로지스틱 회귀(표준 라이브러리만)
+   - 마지막 7일을 떼어 두고 평가한 성적(Brier·정확도)을 파일에 남기고 사이트에 표시한다.
+   - 사이트: 픽 추천 점수에 '넣으면 예상 승률 +x%p'를 더하고(`13a-learned-model.js` `lmApplyPick`),
+     4:4 운영 카드 맨 위에 🧠 실전 학습 매치업(예상 승률·승률을 움직이는 맞대결·속도/생명력/추가 피해/해제·면역/효과 저항
+     변수·점사 순서·스킬 순서)을, 카드 '수치·스킬 보기'에 🛠 빌드를 보여 준다.
+
 직접 돌리기: 저장소 **Actions** 탭 → daily-refresh → Run workflow.
+오프라인 점검: `python3 tools/learn/test_learn.py`.
 오프라인 점검: `python3 tools/refresh/test_refresh.py`.
 
 데이터 출처는 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) 참고.

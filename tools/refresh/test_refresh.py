@@ -8,7 +8,7 @@
 3) recent-db 에 '어제까지'만 더해지는지
 실제 src/data 는 건드리지 않는다(임시 폴더에서 돌린다).
 """
-import json, os, random, shutil, sys, tempfile
+import datetime, json, os, random, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,7 +42,11 @@ def main():
         rnd = random.Random(7)
         heroes = db['codes'].split(',')[:60]
         rows = {}
-        days = ['2026-12-%02d' % d for d in range(1, 9)]          # 12/01 ~ 12/08 (12/08 = 오늘)
+        # 가짜 판 날짜는 recent-db 의 마지막 날(to) 기준으로 잡는다 — 매일 갱신돼도 테스트가 깨지지 않게
+        to = datetime.date.fromisoformat(db['to'])
+        day = lambda k: (to + datetime.timedelta(days=k)).isoformat()
+        days = [day(k) for k in range(-2, 6)]                      # to-2 ~ to+5 (to+5 = 오늘)
+        today, yday = day(5), day(4)
         for i in range(1200):
             r = collect.parse_battle(fake_battle(10_000 + i, days[i % len(days)], heroes, rnd))
             assert r, '파싱 실패'
@@ -51,15 +55,15 @@ def main():
         store = list(collect.load_store(store_path).values())
         assert len(store) == 1200
 
-        res_db = build_data.build_recent_db(store, '2026-12-08 23:00', '2026-12-07')
-        exp = sum(1 for r in store if '2026-12-03' < r['day'][:10] <= '2026-12-07')
-        assert res_db['added'] == exp and res_db['to'] == '2026-12-07', res_db
+        res_db = build_data.build_recent_db(store, today + ' 23:00', yday)
+        exp = sum(1 for r in store if db['to'] < r['day'][:10] <= yday)
+        assert res_db['added'] == exp and res_db['to'] == yday, res_db
         new_db = json.load(open(os.path.join(tmp, 'data', 'recent-db.json'), encoding='utf-8'))
         dec = build_data.decode_db(new_db)
         assert len(dec) == db['n'] + exp and dec[:db['n']] == build_data.decode_db(db)
-        print('2) recent-db: 기존 %d판 유지 + 12/04~12/07 %d판 추가 (오늘 12/08 판은 제외)' % (db['n'], exp))
+        print('2) recent-db: 기존 %d판 유지 + %s~%s %d판 추가 (오늘 %s 판은 제외)' % (db['n'], day(1), yday, exp, today))
 
-        res = build_data.build_daily(store, '2026-12-08 23:00', '2026-12-01', '2026-12-07')
+        res = build_data.build_daily(store, today + ' 23:00', day(-2), yday)
         d = json.load(open(os.path.join(tmp, 'data', 'daily-data.json'), encoding='utf-8'))
         n, h = d['n'], d['h']
         assert all(len(a) == 40 for a in h.values())

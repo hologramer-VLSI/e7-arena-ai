@@ -1,4 +1,5 @@
-# 매일 밤 11시(KST) 공식 전적검색에서 랭커 실전을 모아 데이터 3종을 갱신하고 사이트를 다시 빌드한다.
+# 매일 밤 11시(KST) 공식 전적검색에서 랭커 실전(빌드·전투 지표 포함)을 모으고, 공략도감 영웅 빌드·새 영웅을 확인하고,
+# 조합 승률 모델을 다시 학습한 뒤 사이트를 다시 빌드한다.
 # 직접 돌리기: Actions 탭 → daily-refresh → Run workflow
 name: daily-refresh
 
@@ -29,9 +30,13 @@ jobs:
           python-version: '3.12'
       - name: 전적 수집
         run: python3 tools/refresh/collect.py --world world_kor --top "${{ github.event.inputs.top || '100' }}"
-      - name: 데이터 블록 갱신 + 빌드
+      - name: 영웅 빌드(공략도감·실전) + 새 영웅 확인
+        continue-on-error: true
+        run: python3 tools/refresh/hero_builds.py
+      - name: 데이터 블록 갱신 + 조합 승률 재학습 + 빌드
         run: |
           python3 tools/refresh/build_data.py
+          python3 tools/learn/train.py
           python3 tools/build.py
           python3 tools/build.py --check
       - name: 커밋·푸시
