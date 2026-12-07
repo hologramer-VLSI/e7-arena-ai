@@ -7,6 +7,9 @@
 2) getWorldUserRankingDetail → 그 서버 상위 N명 (현재 시즌 순위가 비어 있으면 직전 시즌)
 3) 한 명씩 getBattleList(최근 전투 최대 100판) → 5:5·최종 밴 1:1 인 판만 한 줄로 저장
    (battle_seq 로 중복 제거, 닉네임·회원 번호는 저장하지 않는다)
+   v2: 판마다 영웅별 장비 세트·아티팩트·준 피해·받은 피해·회복·처치·MVP·부활·시작 행동 게이지
+       (teamBettleInfo / energyGauge)와 턴 수·전투 시간도 함께 저장한다(fb·sb·turn·sec).
+       예전에 저장한 판에 이 정보가 없으면 다시 받았을 때 채워 넣는다.
 
 요청 사이에 쉬고, 연속 실패가 5번이면 멈춘다. 결과 요약은 collect/last_run.json.
 """
@@ -51,6 +54,53 @@ def body(data):
     return (data.get('value') or {}).get('result_body') or {}
 
 
+def _frag(s):
+    """teamBettleInfo·energyGauge 는 바깥 중괄호가 빠진 JSON 조각 문자열이다."""
+    if isinstance(s, dict):
+        return s
+    if not isinstance(s, str) or not s.strip():
+        return {}
+    s = s.strip()
+    try:
+        return json.loads(s if s.startswith('{') else '{' + s + '}')
+    except ValueError:
+        return {}
+
+
+def _first_list(d):
+    for v in d.values():
+        if isinstance(v, list):
+            return v
+    return []
+
+
+def _num(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def hero_details(b):
+    """영웅 코드 → [아티팩트, '세트+세트', 준 피해, 받은 피해, 회복, 처치, MVP(0/1), 부활, 시작 게이지(없으면 -1)]"""
+    out = {}
+    for key in ('teamBettleInfo', 'teamBettleInfoenemy'):
+        for e in _first_list(_frag(b.get(key))):
+            if not isinstance(e, dict) or not e.get('hero_code'):
+                continue
+            eq = e.get('equip') or []
+            if isinstance(eq, str):
+                eq = [x for x in eq.split(',') if x]
+            out[e['hero_code']] = [str(e.get('artifact') or ''), '+'.join(sorted(str(x) for x in eq)),
+                                   _num(e.get('attack_damage')), _num(e.get('receive_damage')),
+                                   _num(e.get('recovery')), _num(e.get('kill_count')),
+                                   1 if _num(e.get('mvp')) else 0, _num(e.get('respawn')), -1]
+    for e in _first_list(_frag(b.get('energyGauge'))):
+        if isinstance(e, dict) and e.get('hero_code') in out:
+            out[e['hero_code']][8] = _num(e.get('energy'))
+    return out
+
+
 def parse_battle(b):
     """getBattleList 한 판 → 저장 행(dict). 5:5 이고 양 팀 최종 밴이 1명씩인 판만."""
     side = {}
@@ -66,13 +116,21 @@ def parse_battle(b):
     if side['my']['first'] == side['enemy']['first'] or b.get('iswin') not in (1, 2):
         return None
     f, s = ('my', 'enemy') if side['my']['first'] else ('enemy', 'my')
-    return {'seq': str(b['battle_seq']), 'day': str(b.get('battle_day') or '')[:19],
+    det = hero_details(b)
+    extra = {}
+    if det:
+        # fp·sp 와 같은 순서. 정보가 없는 영웅(밴 등)은 null
+        extra['fb'] = [det.get(c) for c in side[f]['picks']]
+        extra['sb'] = [det.get(c) for c in side[s]['picks']]
+        extra['turn'] = _num(b.get('turn'))
+        extra['sec'] = _num(b.get('battle_time'))
+    return {**{'seq': str(b['battle_seq']), 'day': str(b.get('battle_day') or '')[:19],
             'season': b.get('season_code') or '', 'world': b.get('worldCode') or '',
             'fp': side[f]['picks'], 'sp': side[s]['picks'],
             'fpPre': side[f]['pre'], 'spPre': side[s]['pre'],
             # ban 표시는 '그 팀 카드가 밴당했다'는 뜻 — fpBan = 선픽 팀에서 잘린 카드
             'fpBan': side[f]['ban'], 'spBan': side[s]['ban'],
-            'fpWin': int((b['iswin'] == 1) == (f == 'my'))}
+            'fpWin': int((b['iswin'] == 1) == (f == 'my'))}, **extra}
 
 
 def load_store(path=STORE):
@@ -125,7 +183,7 @@ def main():
     if not players:
         sys.exit('랭커 목록을 받지 못했습니다.')
 
-    fails = got = ok_players = 0
+    fails = got = ok_players = enriched = with_build = 0
     for i, (no, world) in enumerate(players, 1):
         try:
             b = body(call('getBattleList', nick_no=no, world_code=world, season_code=''))
@@ -139,9 +197,17 @@ def main():
         ok_players += 1
         for raw in (b.get('battle_list') or []):
             r = parse_battle(raw)
-            if r and r['seq'] not in rows:
+            if not r:
+                continue
+            old = rows.get(r['seq'])
+            if old is None:
                 rows[r['seq']] = r
                 got += 1
+            elif 'fb' in r and 'fb' not in old:
+                rows[r['seq']] = r
+                enriched += 1
+            if 'fb' in r:
+                with_build += 1
         if i % 20 == 0:
             print('%d명 · 새 판 %d' % (i, got), flush=True)
 
@@ -150,7 +216,9 @@ def main():
     save_store(rows)
     summary = {'at': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'world': a.world,
                'rankSeason': season, 'seasons': seasons, 'players': ok_players,
-               'new': got, 'total': len(rows), 'before': before}
+               'new': got, 'total': len(rows), 'before': before,
+               'enriched': enriched, 'withBuild': with_build,
+               'buildRows': sum(1 for r in rows.values() if 'fb' in r)}
     with open(os.path.join(ROOT, 'collect', 'last_run.json'), 'w', encoding='utf-8') as fh:
         json.dump(summary, fh, ensure_ascii=False, indent=1)
     print(json.dumps(summary, ensure_ascii=False))
