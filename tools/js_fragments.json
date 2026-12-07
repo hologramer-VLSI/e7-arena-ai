@@ -1,0 +1,132 @@
+[
+ [
+  "00-bootstrap.js",
+  "(function(){",
+  "\"use strict\";"
+ ],
+ [
+  "01-counter-db.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.10 : 392명 전 캐릭터 카운터·기믹·소울번 DB"
+ ],
+ [
+  "02-comp-matchup.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.32 : 조합 단위 치명 상성 (전수 판정 + 28,225판 실측 계수)"
+ ],
+ [
+  "03-hero-rules.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.13 : 하르세티(c1153) 상대 규칙 — 392명 DB 원문 근거"
+ ],
+ [
+  "04-skill-profile.js",
+  "/* ---------------- v4.7 : 392명 스킬·패시브·속성 프로필 ----------------",
+  "   <script id=\"skill-prof\"> = 392명 전원의 스킬 형태·패시브 트리거·기믹 플래그."
+ ],
+ [
+  "05-match-data.js",
+  "/* ---------------- 실전 매치 데이터 (v4) ----------------",
+  "   실제 실레나 전투 기록에서 뽑은 픽순서별 승률·2인 조합·매치업·프리밴·후밴 손익·세팅 */"
+ ],
+ [
+  "06-matchup-fixes.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.32 : MU(상호 매치업) 인플레 교정 — 'MU 단독 과신' 제거"
+ ],
+ [
+  "07-state-draft.js",
+  "/* ---------------- state ---------------- */",
+  "const KEY='e7rta.v3';"
+ ],
+ [
+  "08-calibration-fit.js",
+  "/* ---------------- v4.3 : 내 전적(VLSI) 맞춤 ----------------",
+  "   work/vlsi_battles.json — VLSI(한국, nick_no 59561606) 실제 전적 68판."
+ ],
+ [
+  "09-real-data-tables.js",
+  "/* ---------------- v4.6 : 실전 유사 상대 승리 덱 DB ----------------",
+  "   전적검색 랭커 19,438판을 [승리 팀 4명][패배 팀 4명] = 16글자(2글자 36진수/영웅)로 내장."
+ ],
+ [
+  "10-scoring-gates.js",
+  "/* ---------------- scoring ---------------- */",
+  "const normPick = p => Math.log1p(Math.max(0,p))/Math.log1p(MAXPICK);"
+ ],
+ [
+  "11-score-pick.js",
+  "function scorePick(code, opts){",
+  "  opts = opts || {};"
+ ],
+ [
+  "12-score-preban-ban.js",
+  "function scorePreban(code, opts){",
+  "  const h=H[code];"
+ ],
+ [
+  "13-recommend.js",
+  "/* ---------------- candidate filtering ---------------- */",
+  "function usedCodes(){"
+ ],
+ [
+  "14-render-estimate.js",
+  "/* ---------------- rendering ---------------- */",
+  "const $ = id => document.getElementById(id);"
+ ],
+ [
+  "15-formation-engine.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.12 : 392명 전수 '전열·후열·중앙 배치 + 특수 발동 조건' 엔진"
+ ],
+ [
+  "16-battle-guide.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.8 : 4:4 상세 전투 운영 가이드"
+ ],
+ [
+  "17-briefing-follow.js",
+  "/* ════════════════════════════════════════════════════════════════════",
+  "   v4.9 : ⚡ 3초 실전 브리핑"
+ ],
+ [
+  "18-picker-sync.js",
+  "/* ---------------- hero picker grid ---------------- */",
+  "const CHOSUNG='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';"
+ ],
+ [
+  "19-actions-modals.js",
+  "/* ---------------- actions ---------------- */",
+  "let toastT=null;"
+ ],
+ [
+  "20-render-mobile.js",
+  "/* ---------------- v4.3m 모바일 : 미니 상황 바 · 점검 탭 · 탭 전환 ---------------- */",
+  "function measureMob(){"
+ ],
+ [
+  "21-events.js",
+  "/* ---------------- events ---------------- */",
+  "document.addEventListener('click', function(ev){"
+ ],
+ [
+  "22-card-detail.js",
+  "/* ════════════════════════════════════════════════════════════════",
+  "   v4.23 : 카드별 수치·스킬 — 392명 한국어 스킬 원문 + 실전 수치"
+ ],
+ [
+  "23-boot.js",
+  "/* ---------------- boot ---------------- */",
+  "load();"
+ ],
+ [
+  "24-draft-log-sync.js",
+  "/* ════════════════ v4.27 : 🔐 비공격 드래프트 기록 동기화 ════════════════",
+  "   사용자 요청(2026-11-29): \"깃허브 링크에서 내가 고른 걸 너(피클)와 나만 볼 수 있게."
+ ],
+ [
+  "25-app-api.js",
+  "window.__app = {get S(){return S;}, slotSplit:slotSplit, heroModeTot:heroModeTot, pickOrderFit:pickOrderFit, myMode:myMode, oppMode:oppMode, prebanEffect:prebanEffect, prebanCtx:prebanCtx, oppPlan:oppPlan, oppNext:oppNext, oppThreats:oppThreats, myDoublePos:myDoublePos, dpPartnerBest:dpPartnerBest, slotRank:slotRank, get recs(){return RECS;}, H:H, LIST:LIST, get total(){return LIST.length;}, applyCode:applyCode, renderAll:renderAll, get step(){return activeStep();}, clearSlot:clearSlot, setActive:setActive, get hist(){return HIST.length;}, skillMatch:skillMatch, skillThreat:skillThreat, ski:ski, skif:skif, fixedScore:fixedScore, carryScore:carryScore, carryBits:carryBits, carryAnswer:carryAnswer, lateCarryOf:lateCarryOf, mechTags:mechTags, burstPoint:burstPoint, caseThinness:caseThinness, banCandidates:banCandidates, setEstimate:setEstimate, get MS(){return MS;},",
+  "  /* v4.28 : 장비·아티팩트 데이터/헬퍼 노출(검증 하네스용) */"
+ ]
+]

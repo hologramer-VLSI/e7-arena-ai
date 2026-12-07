@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>에픽세븐 실레나 밴픽 v4.41 · 19,438+11,512판(30,950) · 392명 · 매일 갱신 실전 픽률·승률 · 화력 등급 단일화·5픽 최종 밴 이후 4:4·부활 봉쇄 감점</title>
+<style>
+{{css/style.css}}
+</style>
+</head>
+<body data-tab="board">
+<div class="app" id="app">
+
+  <div class="top">
+    <div class="brand">
+      <div class="mark">⚔️</div>
+      <div><b>에픽세븐 실레나 밴픽<span class="vtag">v4.41</span></b><span id="subTitle">전체 19,438+11,512판(30,950) · 이긴 덱 기준 · 따라하기 가이드</span></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip data" id="dataChip" title="실제 전적검색 전투 기록">🏆 실전 <b>—</b></span><span class="chip" id="seasonChip">2026 폴 · ss21</span>
+    <button class="chip" id="syncChip" title="공식 데이터 실시간 동기화 상태 — 눌러서 지금 최신화" style="cursor:pointer;border-style:solid">동기화 확인 중…</button>
+    <button class="chip log" id="btnLog" title="내 밴픽 기록 — 나와 피클만 보는 비공개 저장소">🔐 기록<span class="lb" id="logBadge"></span></button>
+    <button class="btn fit off" id="btnFit" title="내 계정(VLSI) 실제 승률을 추천에 반영 — 기본 OFF, 눌러서 켜고 끄기"><span class="lg">👤 내 전적 맞춤 (VLSI)</span><span class="sm">👤 VLSI</span><span class="xs">👤</span><span class="st" id="fitSt">OFF</span></button>
+    <div class="topAct">
+    <button class="btn" id="btnOwn" aria-label="내 영웅함"><span class="lg">👥 내 영웅함 387/392</span><span class="sm">👥 387/392</span><span class="xs">👥</span></button>
+    <button class="btn" id="btnMeta" aria-label="실시간 메타"><span class="lg">📊 실시간 메타</span><span class="sm">📊 메타</span><span class="xs">📊</span></button>
+    <button class="btn hideSm" id="btnUndo"><span class="lg">↶ 되돌리기</span><span class="sm">↶ 되돌리기</span><span class="xs">↶</span></button>
+    <button class="btn" id="btnReset">초기화</button>
+    <button class="btn ghost" id="btnInfo" aria-label="데이터 안내"><span class="lg">ⓘ 데이터</span><span class="sm">ⓘ</span><span class="xs">ⓘ</span></button>
+    </div>
+  </div>
+
+  <!-- ===== 모바일 전용: 상단 고정 미니 현재 상황 바 ===== -->
+  <div class="mobBar" id="mobBar" role="button" tabindex="0" aria-label="현재 보드 상황 — 눌러서 보드 열기"></div>
+
+  <div class="cols">
+    <!-- ============ LEFT : recommendations ============ -->
+    <aside class="col left">
+      <section class="panel" style="display:flex;flex-direction:column;flex:1;min-height:0">
+        <div class="phead">
+          <h2 id="recTitle">프리밴 추천</h2>
+          <span class="badge" id="recBadge">내 프리밴</span>
+          <div class="spacer"></div>
+          <span class="sub" id="recCap"></span>
+        </div>
+        <div class="recHead" id="recHead" style="display:none">
+          <div class="dealerWarn" id="dealerWarn" style="display:none"></div>
+          <div class="rmStrip" id="rmStrip" style="display:none"></div>
+          <div class="caseStrip" id="caseStrip" style="display:none"></div>
+          <div class="caseStrip" id="vsStrip" style="display:none"></div>
+        </div>
+        <div class="histBar" id="histBar" style="display:none"></div>
+        <div class="reclist" id="recList"></div>
+        <div class="recFoot"><span id="recFoot">전체 풀 · 미보유 제외</span><div class="spacer"></div><span id="recCount"></span></div>
+      </section>
+    </aside>
+
+    <!-- ============ CENTER : board ============ -->
+    <section class="col mid">
+      <section class="panel boardWrap">
+        <div class="boardTop">
+          <div class="seg" id="segFirst">
+            <button data-first="me" class="on">선픽</button>
+            <button data-first="opp">후픽</button>
+          </div>
+          <span class="chip" id="phaseChip">프리밴</span>
+          <div class="spacer"></div>
+          <span class="sub hideSm" id="boardNote">칸을 누르면 그때 추천 · ✕는 비우기</span>
+        </div>
+
+        <div class="board">
+          <div class="side blue" id="sideMy">
+            <div class="sideHead"><span style="color:#7fb0ff">●</span> 내 팀 <span class="tag" id="myRoleTag">BLUE</span><div class="spacer"></div><span class="sub" id="myPickTag"></span></div>
+            <div>
+              <div class="banRowLabel">내 프리밴</div>
+              <div class="banRow" id="myPreBox"></div>
+            </div>
+            <div class="picks" id="myPickBox" style="display:grid;grid-auto-rows:1fr;gap:7px;flex:1;min-height:0"></div>
+          </div>
+
+          <div class="stage">
+            <div class="vs">V<b>S</b></div>
+            <div class="stageNow" id="stageNow">내 프리밴<small>1번째</small></div>
+            <ol class="rail" id="rail"></ol>
+          </div>
+
+          <div class="side red" id="sideOpp">
+            <div class="sideHead"><span style="color:#ff8095">●</span> 상대 팀 <span class="tag">RED</span><div class="spacer"></div><span class="sub" id="oppPickTag"></span></div>
+            <div>
+              <div class="banRowLabel">상대 프리밴</div>
+              <div class="banRow" id="oppPreBox"></div>
+            </div>
+            <div class="picks" id="oppPickBox" style="display:grid;grid-auto-rows:1fr;gap:7px;flex:1;min-height:0"></div>
+          </div>
+        </div>
+
+        <div class="comp" id="comp"></div>
+        <div class="strip" id="strip">
+          <span class="msg" id="stripMsg">준비됐습니다 — <b>내 프리밴</b>을 골라주세요.</span>
+          <div class="spacer"></div>
+          <button class="btn" id="stripClear">비우기</button>
+          <button class="btn pri" id="stripDone">선택 완료</button>
+        </div>
+      </section>
+      <section class="panel an" id="anPanel">
+        <div class="phead"><h2>내 조합 점검</h2><span class="badge" id="anBadge">실시간</span></div>
+        <div class="anBody" id="anBody"></div>
+      </section>
+    </section>
+
+    <!-- ============ RIGHT : hero picker ============ -->
+    <aside class="col right">
+      <section class="panel" style="display:flex;flex-direction:column;flex:1;min-height:0">
+        <div class="phead"><h2>영웅 고르기</h2><div class="spacer"></div><span class="sub" id="pickHint">누르면 지금 칸에 들어감</span></div>
+        <div class="picker">
+          <div class="search">
+            <input id="q" type="text" placeholder="이름·초성 검색 (예: 에스텔, ㅇㅅㅌ)">
+            <button class="clr" id="qClr">✕</button>
+          </div>
+          <div class="chips" id="elChips"></div>
+          <div class="chips" id="jobChips"></div>
+          <div class="grid" id="heroGrid"></div>
+          <div class="pickFoot"><span id="gridCount"></span><span id="gridNote">흐린 칸은 이미 뽑혀 선택 불가</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ============ 모바일 전용 : 점검 탭 ============ -->
+    <section class="col check" id="colCheck">
+      <section class="panel">
+        <div class="phead"><h2>📊 내 조합 점검</h2><span class="badge" id="mobChkBadge">실시간</span><div class="spacer"></div><span class="sub" id="mobChkCap">상대 위험 · 4:4 예상 승률</span></div>
+        <div class="mobChkBody" id="mobChkBody"></div>
+      </section>
+    </section>
+  </div>
+
+  <!-- ===== 모바일 전용: 하단 고정 4탭 ===== -->
+  <div class="mobTabs" id="mobTabs">
+    <button data-tab="rec"><span class="ti">🎯</span><span class="tl">추천</span></button>
+    <button data-tab="board" class="on"><span class="ti">⚔️</span><span class="tl">보드</span></button>
+    <button data-tab="pick"><span class="ti">🔍</span><span class="tl">영웅</span></button>
+    <button data-tab="check"><span class="ti">📊</span><span class="tl">점검</span></button>
+  </div>
+</div>
+
+
+<!-- ===== v4.27 : 🔐 기록 동기화 (비공개 저장소 전용) ===== -->
+<div class="overlay" id="logOv">
+  <div class="modal logModal">
+    <h3>🔐 기록 동기화 <span class="sub" style="font-weight:600">— 나와 피클만 보는 비공개 저장소</span></h3>
+    <div class="body">
+      <div class="logRow"><label>내 비공개 저장소</label>
+        <input id="logRepo" type="text" placeholder="hologramer-VLSI/epic7-rta-logs" autocomplete="off" spellcheck="false"></div>
+      <div class="logRow"><label>GitHub 토큰 (Fine-grained · Contents: Read and write)</label>
+        <input id="logPat" type="password" placeholder="github_pat_…" autocomplete="new-password" spellcheck="false"></div>
+      <div class="logTog"><label><input type="checkbox" id="logAuto" checked> 밴픽이 끝나면 자동 저장</label></div>
+      <div class="logBtns">
+        <button class="btn" id="logTest">연결 테스트</button>
+        <button class="btn pri" id="logNow">지금 이 판 저장</button>
+        <button class="btn" id="logRefresh">목록 새로고침</button>
+        <button class="btn ghost" id="logForget">토큰 지우기</button>
+      </div>
+      <div class="logMsg" id="logMsg">토큰은 이 브라우저(localStorage)에만 저장됩니다 — HTML·레포·기록 파일에 남지 않습니다.</div>
+      <div class="logList" id="logList"><div class="sub" style="font-size:10.5px">저장된 기록을 보려면 연결 테스트를 먼저 하세요.</div></div>
+      <details class="logHelp"><summary>처음 한 번만 — 비공개 저장소·토큰 만들기</summary>
+        <ol>
+          <li>GitHub → <b>New repository</b> → 이름 <b>epic7-rta-logs</b> → <b>Private</b> 선택 → Create repository.</li>
+          <li>오른쪽 위 프로필 → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → Generate new token.</li>
+          <li>Repository access: <b>Only select repositories</b> → <b>epic7-rta-logs</b>만 선택.</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b> (Metadata는 자동 Read).</li>
+          <li>만든 토큰을 위 칸에 붙여넣고 <b>연결 테스트</b> → <b>지금 이 판 저장</b>. 이후엔 밴픽이 끝나면 자동으로 올라갑니다.</li>
+        </ol>
+        <div class="sub" style="font-size:10.5px">공개 저장소(<b>epic7-rta</b>)에는 아무것도 올리지 않습니다 — 이 앱은 위에 적은 비공개 저장소에만 씁니다.</div>
+      </details>
+    </div>
+    <div class="foot"><span class="sub" style="margin-right:auto;font-size:10.5px">불러온 기록은 보드에 그대로 복기됩니다.</span>
+      <button class="btn pri" id="logClose">닫기</button></div>
+  </div>
+</div>
+
+<!-- ===== info modal ===== -->
+<div class="overlay" id="infoOv">
+  <div class="modal">
+    <h3>ⓘ 데이터 · 동기화 · 계산 방식</h3>
+    <div class="body">
+      <dl class="kv">
+        <dt>시즌</dt><dd id="iSeason"></dd>
+        <dt>데이터</dt><dd id="iData"></dd>
+        <dt>통합 방식</dt><dd>마스터 50% · 챔피언 30% · 레전드 20% 가중 평균 (미집계 등급은 제외 후 재정규화). 픽률·승률·밴률 모두 공식 gg 실측값.</dd>
+        <dt>밴픽 규칙</dt><dd>프리밴 각 2명 → 선픽 1 → 후픽 2 → 선픽 2 → 후픽 2 → 선픽 2 → 후픽 1 (총 5:5) → <b>3픽은 밴가드(최종 밴 면제)</b> → 서로 1명 최종 밴 → 4:4. 최종 밴 추천은 <b>3픽만 고정</b>하고 나머지 4명을 조합(집합)으로 비교하므로 픽 순서가 달라도 결과가 같습니다.<br><b>프리밴 중복</b>: 같은 팀 두 칸은 서로 다른 영웅이어야 하고, <b>내 프리밴과 상대 프리밴은 같은 영웅이어도 됩니다</b>. 프리밴된 영웅은 양 팀 모두 1~5픽에서 선택할 수 없습니다.</dd>
+        <dt>자동 갱신</dt><dd>브라우저에서는 공식 API 응답을 읽을 수 없습니다(CORS 허용 출처가 epic7.onstove.com 뿐). 그래서 <b>① 열 때마다 실시간 호출을 시도</b>(결과를 위 목록에 그대로 표시) <b>② 프록시를 켜면 실시간</b> <b>③ 평소에는 서버측 새로고침 스크립트가 매일 06:00에 이 파일의 스냅샷을 갱신</b>합니다. 새 시즌·신규 영웅도 그때 자동 반영됩니다.</dd>
+        <dt>내 전적 맞춤</dt><dd><b>기본 OFF — 켜야만 쓰입니다(v4.22).</b> VLSI(한국) 최근 <b>68판 실제 전적</b>을 내장했습니다. 내 픽 추천 점수에 <b>내 계정 승률</b>을 반영하며(표본 5판 이상, 승률 55%+ 가산 · 40% 미만 감산), 카드에 ‘내 전적 60% (10판)’ · ‘내 전적 저조 32% 주의’ 배지가 붙습니다. <b>3픽(밴가드)</b>에는 내 에이스 딜러를 우선 추천하고, <b>4·5픽</b>에는 1픽이 밴당해도 딜러/브루저가 2명 남도록 ‘딜러 확보 필수’ 보정을 넣습니다. 헤더의 <b>👤 내 전적 맞춤 (VLSI)</b> 버튼으로 끄면 랭커 메타만 사용합니다.</dd>
+        <dt>추천 기준 (v4.17)</dt><dd>상대 픽이 하나라도 있으면 <b>‘이 상대를 이긴 덱’</b>이 순위를 정합니다. 19,438판 전적검색에서 상대 픽과 패배 팀이 겹치는 판(상대 전원 일치 우선, 부족하면 한 명 적은 판을 약하게 보충)을 모아, 그 판들의 <b>승리 팀이 실제로 쓴 카드의 선택 빈도·리프트</b>를 점수화합니다.<br>
+        · <b>이 판의 프리밴 환경</b>: 내 프리밴·상대 프리밴 영웅이 승리 팀이나 패배 팀에 있는 과거 판은 <b>빼고</b> 셉니다. 프리밴된 영웅이 활약한 판의 덱은 지금 만들 수 없기 때문입니다(프리밴을 지킨 표본이 3판 미만일 때만 최소 폴백, 신뢰도 감점).<br>
+        · <b>내 조합 + 상대 조합 동시</b>: <b>내가 이미 뽑은 픽까지 같이 쓴 승리 덱</b>은 1명당 가중(+0.9, 내 픽 전원이면 +1.2)하고, 내 픽 전원이 승리 팀에 있는 판의 점유율을 따로 섞습니다. 내 픽이 패배 팀에 섞인 판은 감점합니다.<br>
+        · 1:1 매치업·카운터·속성/스킬 상성·3픽 밴가드 가치는 <b>동점·표본 부족을 가르는 보조 지표</b>로만 쓰이고, 상대를 이긴 덱에 한 번도 없는 카드는 경고와 함께 순위가 내려갑니다. 딜러/케어 확보처럼 조합을 버리는 선택은 예외로 그대로 감점합니다.</dd>
+        <dt>4:4 실전 확률 (v4.22)</dt><dd>개인 68판 보정을 걷어내고 <b>전체 19,438판 실전 전적</b>만으로 확률을 냅니다. 19,438판을 짝수 판(학습)/홀수 판(평가)으로 나눠, 평가 절반 9,719판×양방향 <b>19,438행</b>에서 모델 예상치와 실제 승패를 비교해 캘리브레이션했습니다 — 구간표 est 47→실제 39.3%, 49→46.4%, 51→51.9%, 53→60.7%, 55→66.5%, 로지스틱 기울기 <b>0.1455</b>, Brier <b>0.2431</b>(보정 전 0.2467 · 50% 고정 0.2500). 랭커 인플레는 모델 안에서 이미 제거했고(상호 매치업 랭커 평균 차감), 저표본 조합은 50%로 수축합니다. 모델 원값은 밴 정렬·비교에만 씁니다.</dd>
+        <dt>프리밴 기준 (v4.24)</dt><dd>프리밴은 <b>내 선픽/후픽 기준 랭커 프리밴율</b>이 1차 기준입니다. 선픽이면 선픽 랭커가 실제로 자르는 카드(<b>리안나 루시엘라 36.6% · 하르세티 30.3% · 천칭의 주인 29.7% · 노토스 29.7%</b>)가 위로 오고, 전체 픽 승률·최근 픽률 같은 보조 신호는 <b>합계 2.0점</b>까지만 더해져 순위를 뒤집지 못합니다. 반대로 <b>상대(반대 선후픽)가 먼저 자르는 카드</b>는 내 프리밴 칸이 중복이라 내려갑니다(선픽에서 후픽 랭커 프리밴 <b>리제트 84.7%</b>). 짝꿍 조합(두 장을 같이 자른 랭커 기록)은 별도로 더합니다.</dd><dt>최종 밴 취약 (v4.24)</dt><dd>최종 밴은 <b>3픽(밴가드)만 면제</b>됩니다. 상대 3픽이 <b>신월의 루나</b> 같은 선턴 오프너인데 내 4·5픽에서 그 오프너를 막는 <b>선턴 카드가 하나뿐</b>이면, 상대가 최종 밴으로 그 한 장을 지워 오프너를 풉니다. 그래서 4·5픽의 <b>단독 선턴 카운터</b>는 <b>⚠ 최종 밴 취약</b>으로 감점하고 이유에 경고를 띄웁니다(1~2픽·3픽 밴가드 자리에는 걸지 않음).</dd><dt>최종 밴·브리핑 기준 (v4.22)</dt><dd><b>최종 밴</b>은 상대 확정 조합에서 그 카드를 뺐을 때 <b>조합 동반 승률이 떨어지는 폭</b>(Δ%p)을 위협 점수에 더해 1순위를 정하고, 브리핑 <b>실전 위험</b> 줄이 같은 수치로 '상대 핵심 기여' 카드를 알려 줍니다. 내 개인 전적은 <b>👤 내 전적 맞춤</b>을 켰을 때만 더해집니다.</dd>
+        <dt>3~5픽 완성 승률 (v4.22)</dt><dd>상대 픽이 있는 3~5픽에서는 '이 상대를 이긴 덱의 픽 빈도'에 더해, <b>이 카드까지 채운 내 팀이 지금 상대 픽을 이기는 실전 승률</b>(19,438판 팀 맞대결 + 조합 동반 승률)을 축으로 씁니다. 후반 픽에서 조합 완성도를 직접 보기 때문에, 이긴 덱 근거와 조합 완성도가 함께 높은 카드가 올라옵니다.</dd>
+<dt>4:4 예상 승률 (v4.17)</dt><dd>예전 식은 1:1 매치업 평균에서 50%를 기준선으로 빼서, 랭커 표본 평균이 58%인 데이터에서 <b>어떤 조합이든 50% 위</b>로 나왔습니다(전투 #92547414: 실제 16쌍 중 11쌍이 50% 미만인데 52.0%). 지금은 세 지표를 함께 씁니다 — <b>① 랭커 평균(약 58%)을 뺀 상호 매치업 ② 19,438판 실제 팀 맞대결(내 영웅 팀 vs 상대 영웅 팀) ③ 조합 동반 승률(같은 팀으로 함께 뽑혔을 때의 실전 승률)</b>. 세 지표 모두 기준선이 50%라 유불리가 50% 중심으로 잡힙니다.</dd>
+        <dt>소울번 안내 (v4.17)</dt><dd>개전 소울 공급원(<b>타그헬의 고서를 낀 마도사</b> 또는 <b>레테의 첫 소울번 무료</b>)이 없으면 1턴 소울번은 불가능합니다. 그때는 1턴 소울번을 권하지 않고 <b>‘개전 소울 없음 — 2턴(20소울은 3턴)’</b>처럼 실제 타이밍을 알려 줍니다. 하르세티처럼 마도사여도 심연의 왕관을 끼는 카드는 공급원으로 세지 않습니다.</dd>
+        <dt>수치·스킬 보기 (v4.23)</dt><dd>추천 카드와 보드 영웅의 <b>📊 수치·스킬</b>을 누르면 <b>실전 수치</b>(전체 19,438판 픽률·승률·밴률, 지금 이 자리의 판수·승률, 대표 세트·아티팩트, 현재 상대 픽과의 1:1 승률·판수)와 <b>1·2·3스킬 원문</b>(쿨타임·소울 획득·소울번 비용과 효과)을 그 자리에서 펼쳐 봅니다.<br>
+        <b>희소/미출현 상대 조합</b>일 때 — 그 조합을 이긴 실전 표본이 <b>8판 미만</b>이거나 프리밴 때문에 표본을 풀어야 했거나 상대 전원이 겹치는 판이 없으면 — 카드에 <b>📐 유사 판 부족</b> 배지가 붙고, <b>스킬·수치 상성</b> 축의 가중이 자동으로 커집니다. 상대 조합의 <b>행게·속도 압박, 제어(기절·수면·도발·침묵), 눕덱(회복·분배·부활), 반격·추가타 패시브, 관통·폭딜, 광역, 버프 의존, 쿨밀, 소멸</b>을 스킬 원문 수치로 계산해, 내 카드가 <b>행게 감소·정화·면역·해제·소멸·봉인·반격·분배</b> 등으로 받아치는 정도를 점수화하고 추천 이유에 그 수치를 그대로 적습니다.</dd>
+        <dt>4·5픽 최종 조합 · 기록 동기화 (v4.27)</dt><dd><b>화면 확률</b>은 캘리브레이션 0.6 + 실전 팀 맞대결 0.25 + 내 조합 동반 0.15로 계산합니다(최근 8,787판·기본 19,438판 표본에서 Brier 0.2640→0.2519). 한 지표만 튀어 승률이 늘 50% 위로 보이던 문제를 줄였습니다. <b>4·5픽</b>은 카드 하나의 점수가 아니라 <b>5명을 채운 뒤 상대 최종 밴(위협 1순위)까지 견딘 4:4 예상 승률</b>로 다시 줄을 세웁니다. 전투 #92608453에서 앱 1순위(보검의 군주 이세리아)와 최종 조합 승률(기원의 라스가 +2.2p)이 서로 다른 답을 냈던 불일치를 없앴습니다. 또 <b>비타격 반응</b> 감점을 패시브까지 세던 것을 <b>액티브 비타격 스킬</b>만으로 정확히 세고 폭을 줄였습니다 — 19,438+8,787판에서 이 구도는 56.8%로, 셀린형 반응은 만능 열세가 아닙니다. 상단 <b>🔐 기록</b>은 내가 고른 판을 <b>비공개 저장소</b>에만 올려 피클과 나만 봅니다(토큰은 이 브라우저에만 저장).</dd>
+        <dt>장비·아티팩트 전수 공부 (v4.28)</dt><dd>장비 세트 <b>24종</b>(2·4세트 효과 원문)과 아티팩트 <b>294종</b> 효과 원문, 392명의 <b>실전 주력 세트·아티팩트</b>(실전 21,005판 비밴 착용 기준)를 공부했습니다. 카드의 <b>📊 수치·스킬</b>을 열면 그 영웅의 주력 세트 조합·아티팩트와 <b>효과 원문</b>이 함께 나옵니다. 추천은 <b>실전 데이터가 1순위</b>이고, 이 상대를 이긴 덱·카운터 표본이 얇을 때만(<b>thin</b>) 세트·아티팩트 효과로 판단을 보탭니다 — 노토스처럼 <b>개전 4세트</b>(전투 시작 쿨타임 초기화 99.9%)를 쓰는 카드는 <b>3스가 1턴부터 준비</b>되므로 <b>쿨밀기로 그 3스를 미는 것이 유효 카운터</b>이고, <b>신성한 희생</b>(1회 부활 92.2%)에는 <b>소멸·부활차단</b>이 카운터입니다. 이유에 실제 세팅을 적습니다. 3초 브리핑에는 상대 세팅에서 조심할 것만 <b>세팅</b> 줄로 짧게 띄웁니다.</dd><dt>신캐 실전·전 영웅 스킬 감사 (v4.26)</dt><dd>392명 스킬 원문을 <b>49종 메커니즘</b>으로 전수 재감사해 <b>누락 0건</b>으로 보완했습니다(v4.25까지 210명·309건 누락 — 협공, 피해 감소, 무적, 반사, 망각·혼란, 수치 없는 방어력 관통, '회복불가' 붙여쓰기, '쿨타임이 N턴 감소' 등). 또 <b>최근 실전 8,787판</b>(11/26~28, 랭커 100명)을 새 레이어로 추가해 기본 19,438판에 한 판도 없던 신캐 <b>바니걸 메이드 세실리아</b>(<b>897판 · 승률 51.4% · 픽률 73.7%</b>)의 실전 카운터를 반영합니다. 상대에 세실리아가 있으면 <b>⚔️ 실전 카운터</b> 줄에 최근 구간에서 실제로 이긴 카드와 승률이 뜨고, 그 카드의 픽 점수에 가산이 붙습니다.</dd><dt>명중 무관 추가피해·1:1 캐리 (v4.25)</dt><dd><b>명중 여부와 관계없는 추가피해</b>(회피·역속성으로 막히지 않는 고정딜)와 <b>최대 생명력·투지 비례 추가피해 + 쿨타임 초기화 + 투지 회복</b>을 392명 스킬 원문에서 전수 추출했습니다. 실전 표본이 없는 신캐(<b>바니걸 메이드 세실리아</b>처럼 픽률 0·태그 1개)도 이 두 축으로 위협을 계산해, <b>최종 밴 위협 점수·내 픽 추천(스킬 상성)·3초 브리핑(킬 순서·주의·실전 위험)</b>에 반영합니다. 대응은 <b>봉인·상처·회복 불가·쿨타임 최대 증가·자원(투지) 획득 차단</b>, 마무리는 <b>고화력 단기 점사</b>입니다. 1:1로 남기면 회복·쿨초기화로 역전되므로 브리핑이 '먼저 끊기'를 지시합니다.</dd>
+        <dt>개전·쿨밀·소멸 정정 (v4.29)</dt><dd>v4.28이 <b>개전 4세트</b>(전투 시작 스킬 쿨타임 초기화)를 "첫 3스는 잠글 수 없다"로 반대로 해석한 것을 정정했습니다. 개전은 S3의 시작 쿨(최대)을 0으로 되돌려 <b>1턴부터 3스가 준비</b>되므로 <b>쿨타임 증가(쿨밀기)가 그 3스를 미는 실제 카운터</b>입니다 — 리디카 3스·카웨릭 2스 가중을 원래대로(4.0/3.6) 복구했습니다. 같은 구조(<b>첫 전투 시작 시 쿨타임 최대</b> + 개전)를 쓰는 카드를 전수 확인해 <b>노토스 99.9% · 어둠의 코르부스 99.9 · 메이린 99.3 · 헤카테 98.0 · 페른 51.4 · 타마린느 50.0 · 라이아 36.8</b>(실전 채용률) 모두에 같은 규칙을 적용했습니다(<b>사자왕 체르미아</b>는 같은 S3 구조이나 개전 미채용). <b>신성한 희생</b>(1회 부활) 상대에는 <b>소멸·부활차단</b>이 카운터이고(노토스 92.2 · 모르트 68.6 · 에스텔 53.8 · 율하 49.2%), 세트·아티 축에 빠져 있던 <b>회복·관통·피해분배무시·상처·쿨감</b> 상호작용도 함께 채웠습니다. 실전 표본이 충분한 구도에서는 여전히 <b>이 상대를 이긴 실전 덱</b>이 1순위입니다.</dd>
+        <dt>불사 해제·분배 무시 상성과 천칭 전열 (v4.30)</dt><dd><b>2026-12-01 실레나 패배</b>에서 나온 두 구멍을 고쳤습니다. ① <b>이바나(적 전체 불사 해제·효저 무시)</b>가 상대 <b>3픽(밴가드)</b>인데도 4픽 1순위로 <b>어둠의 목자 디에네</b>가 떴습니다 — 디에네는 <b>불사 중 효저 200%·확정 치명</b>이 몸통이라 턴 시작 불사 해제에 그대로 무너집니다. 이제 392명 전수를 <b>불사 의존도</b>(스킬 프로필·기믹·발동 조건·원문 언급)로 판정해, 상대에 <b>불사 해제</b> 카드가 있으면 불사 의존 카드를 감점하고 <b>추천 이유에 경고</b>를 답니다. 그 카드가 <b>3픽(밴가드)</b>면 최종 밴으로 못 지우므로 가장 무겁게(단독 −8~−10점) 적용합니다. ② <b>천칭의 주인</b>은 v4.29까지 전열 가산이 +3뿐이라 탱커가 한 명만 있어도 중앙·후열로 밀렸습니다. S2 <b>공정의 천칭</b>이 전열 아군에게 <b>제물</b>(피해 분배 70%·불사 1회·사망 시 아군 전체 50% 회복)을 주므로 <b>본인 전열(제물) 배치를 최우선</b>으로 가중하고, <b>조장 아룬카(인왕서기)</b>처럼 전열이 아니면 패시브가 죽는 영웅이 있으면 그쪽이 전열입니다. 상대에 <b>분배 무시</b>(이바나 S3·프리다 S3…)·<b>불사 해제</b>가 있으면 3초 브리핑에 <b>경고</b> 줄로 제물·불사가 반쯤 무력해진다는 점을 짚습니다. 같은 태그 감사에서 <b>분배 무시 15명</b>·<b>불사 해제 3명</b>을 전수 채웠습니다.</dd>
+<dt>프리밴 가용률·카운터 실전 게이트 (v4.38)</dt><dd><b>2026-12-05 01:25 선픽 판</b>에서 나온 세 구멍입니다.<br><b>① 프리밴 가용률</b> — 상대가 거의 매 판 프리밴하는 카드(리제트: 후픽 팀 84.7%)는 등장·픽 횟수가 구조적으로 깎여 <b>픽률·픽순서</b> 점수에서 손해를 봅니다(리제트 1픽 점유 7.2% vs 천칭 23.9%). 살아 있을 확률 <b>(1−선픽 팀 프리밴율)×(1−후픽 팀 프리밴율)</b>로 픽률·자리 점유를 되돌려, 살아 있으면 실제로 1픽에 쓰이는 카드가 1픽 1순위로 옵니다. 프리밴 해제 가치도 <b>양 팀 중 높은 프리밴율</b>로 계산합니다.<br><b>② 카운터 실전 게이트</b> — 카운터 표에 적혀 있어도 실전 맞대결이 <b>48% 미만</b>(120판 이상)이면 카운터 가산을 그만큼만 줍니다(메이린은 유피네 <b>35.0%</b>(277판)·리제트 <b>44.8%</b>(531판)인데 '1순위 카운터'로 +6.5·+3.8을 받고 있었습니다).<br><b>③ 이긴 덱 근거 게이트</b> — 이 상대 조합에 실제로 지고 있으면(42% 미만 0.40 · 46% 미만 0.62) '이 상대를 이긴 8판의 2~3회' 같은 소표본 빈도를 근거로 쓰지 않습니다(카웨릭 40.6%). 최종 밴에는 <b>내 픽 다수가 열세인 압도적 카드</b> 축을 더합니다.</dd>
+<dt>지속피해 조건부·화력 공백 교정 (v4.37)</dt><dd><b>2026-12-04 22:58 실레나 패배</b>에서 나온 두 구멍입니다.<br><b>① 지속피해 조건부 카드(슈니엘)</b> — 392명 스킬 원문을 전수 스캔해 <b>중독·맹독을 실제로 거는 영웅 10명</b>(그중 S1 매 턴 공급원 5명)과 <b>화상·출혈만 거는 영웅 32명</b>을 나눴습니다. 슈니엘의 S2 패시브 <b>해독</b>은 원문 그대로 <b>아군이 중독·맹독일 때만</b> 켜지므로(392명 중 이 한 장뿐), 상대에 매 턴 독 공급원이 없으면 <b>−5.6</b>, 조건부(3스 70% 한 번)뿐이면 <b>−3.6</b>을 주고 이유에 그 독원 상대 실제 맞대결 승률을 함께 적습니다. 상대에 매 턴 독 공급원이 있으면 기존 강점(<b>+1.2</b>)을 그대로 유지합니다.<br><b>② 화력 공백</b> — 4·5픽에서 <b>캐리 딜(누커·딜러)</b>이 내 픽에 없으면 딜러 후보에 <b>+2.2</b>, 힐·서포터 후보에 <b>−3.0</b>을 주고, <b>4:4 조합 상성</b>에서도 4인에 캐리 딜이 1명 이하 + 탱·힐 2명 이상이면 상대 유지력(회복·보호막·탱) 수에 따라 <b>−3.0~−3.8</b>을 깎아 예상 승률 과장을 막습니다.</dd>
+        <dt>조합 상성·노출 카운터·승률 교정 (v4.32)</dt><dd><b>2026-12-04 01:47·02:12 실레나 패배</b>에서 나온 세 구멍을 근본부터 고쳤습니다.<br>
+        <b>① 상대가 앞으로 낼 카운터 각(노출 리스크) + 조합 단위 상성</b> — 상대 픽이 남아 있을 때, 내 조합(이 카드 포함)이 드러낸 축(빛·암속 2명 이상, 부활·불사 의존, 오프너 다수)을 받아치는 카드가 <b>아직 풀에 살아 있으면</b> 실제 픽률·상대 다음 픽 예상으로 <b>기대 노출</b>을 계산해 감점하고 <b>⚠ 상대 카운터 각</b>을 띄웁니다. 조합 단위 상성은 28,225판 실측으로 계수를 잡았습니다 — 상대 <b>헤카테</b>(전장 부활·불사 봉쇄) 앞에서 내 <b>부활 의존</b> 0명 55.8%(627판) → 1명 52.9%(1,223) → 2명 47.3%(110), 상대 <b>방관자 화영</b>(광속 추가피해·처치 시 소멸) 앞에서 내 <b>빛속</b> 0명 58.9% → 1명 56.3% → 2명 48.9%, 상대 <b>하르세티</b>(속도 상한) 앞에서 내 <b>오프너</b> 0명 55.3% → 1명 48.7% → 2명 45.3%. 이 감점은 <b>추천 점수·4:4 예상 승률·최종 밴</b>에 모두 들어가고 이유에 그대로 적습니다. 반면 <b>상대 분배무시 × 내 분배 의존</b>(0/1/2명 = 52.2/50.8/51.3%)과 <b>내 딜러 부재</b>(딜러0·탱힐3 = 50.4%)는 실측 근거가 없어 <b>넣지 않았습니다</b>.<br>
+        <b>② 예상 승률 과장(70.8%) 교정</b> — 모델 59.6에 로지스틱 0.1455를 그대로 외삽해 80.2%를 만들던 부분이 원인이었습니다. 계수 구간(모델 ±6) 밖은 기울기를 <b>1.8p/포인트</b>로 꺾고 <b>상한 72%</b>로 조입니다. 또 MU 표가 실전 맞대결(h2h)로 교정되면서 두 항이 <b>같은 신호를 두 번 더하던 것</b>을 정리해, h2h 표본이 두꺼우면 MU 항은 25%만 남깁니다. 그 판 최종 4:4는 <b>70.8% → 60.9%</b>로 내려가고, 조합 상성 <b>-3.7p</b>(헤카테 부활 봉쇄 · 화영 빛속 2명)가 이유로 표시됩니다.<br>
+        <b>③ MU 부풀림 vs 실제 맞대결</b> — MU 표는 랭커 표본 평균이 58%로 부푸는 구조라 <b>리안나 루시엘라 vs 조향사 비브리스가 56.0%</b>로 나왔지만 실제 <b>2,314판 맞대결은 46.6%</b>였습니다(단일 표 1,610판 46.9%). 이제 점수·밴·승률의 1:1 값은 <b>실제 팀 맞대결</b>이 120판 이상이면 그 값을 그대로 쓰고, 얇으면 (MU − 랭커 평균 + 50)과 섞습니다. 전수 검증(1,400쌍)에서 MU 원값 평균오차 <b>8.02%p → 2.89%p</b>. 그 결과 01:47 판 2픽은 <b>슈니엘(33.3) · 보건교사 율하(31.4) · 에스텔(29.1)</b>이 1~3순위, <b>리안나 루시엘라(18.7)는 7순위</b>로 내려갑니다(리루는 조향사의 공식 하드 카운터 <b>대상</b>입니다).<br>
+        <b>④ 조합 범위 28,225판</b> — 기본 <b>19,438판</b>(11/23 이전 수집)과 최근 <b>8,787판</b>(11/26~28)은 기간이 겹치지 않고 동일 판 <b>0건</b>(16글자 판 문자열 전수 대조)이라, 두 표를 <b>조회 시점에 합산</b>합니다. 맞대결·동반 승률·'이 상대를 이긴 덱' 모두 두 표에서 찾고, <b>추천 조합 근거는 두 표 모두 승리 팀(W)에서만</b> 셉니다. 외부 검증(19,438판 홀수 판)에서 Brier <b>0.2437 → 0.2416</b>으로 좋아졌습니다. 표본이 두꺼운(상대를 이긴 40판 이상 + 그 판들에서 6회 이상 채택) <b>'이긴 조합'은 최대 +22%</b> 더 무겁게 반영하고, 상대의 <b>공식 하드 카운터가 나를 지목</b>한 카드는 '이긴 덱 빈도' 근거를 줄입니다(인기 카드 빈도를 카운터로 오독하던 문제).</dd>
+        <dt>상대 패시브 회피 · 달토끼 추가턴 (v4.34)</dt><dd><b>2026-12-04 13:20 실레나 패배</b>에서 나온 구멍입니다. 상대에 <b>달토끼 도미니엘</b>이 있는데도 3초 오프닝이 <b>심해의 눈 후미르 2스(강화해제·추가턴)</b>를 권했습니다 — 2스의 추가 턴이 달토끼 패시브(<b>적이 추가 턴을 시작하면 아군 전체 약화 전부 해제 + 스킬 무효 1회 + 면역</b>)를 깨워 방금 건 디버프가 지워지고, 은신 지속 턴까지 하나 사라집니다.<br>
+        <b>① 오프닝 교정</b> — 상대에 추가 턴 반응 패시브가 있으면 <b>그 턴에 추가턴 스킬을 오프닝으로 권하지 않고</b>, 같은 영웅의 <b>은신·보호막 스킬(심미르는 3스)부터</b> 켜도록 순서를 바꿉니다. 3초 브리핑은 행을 늘리지 않고 <b>오프닝·주의·금기 줄 문구만</b> 바뀝니다.<br>
+        <b>② 🎮 바로 따라 하기에 ③ 스킬 순서·봉인</b> — 상대 패시브를 깨우는 <b>내 스킬을 이름으로 지목</b>합니다. 세 축을 392명 전수로 판정해 <b>해당 축이 있는 판에서만</b> 그립니다.<br>
+        ·<b>추가 턴</b>(달토끼) : 내 팀의 모든 추가턴 스킬(SKKO 슬롯 + 소울번)을 찾아 “2스→3스 금지”와 “달토끼 생존 중에는 2스 보류 — 추가 턴이 은신 턴을 소모해 타겟이 된다”까지 적습니다.<br>
+        ·<b>비공격</b>(폴리티스·셀린 등 <b>11명</b>) : 내 비공격 스킬 사용 시점을 “그 제거·봉인 뒤”로 미립니다.<br>
+        ·<b>추가타·반격</b>(사자왕 체르미아·로앤나 등 <b>16명</b>) : 내 반격·추가공격 스킬을 먼저 켜면 상대가 정화·강화되므로 <b>단일 딜 위주</b>로 안내합니다.</dd>
+        <dt>바로 따라 하기 (v4.33)</dt><dd><b>3초 브리핑은 그대로</b> 두고, 그 아래 <b>🎮 바로 따라 하기</b>를 따로 접어 넣었습니다. 초보자가 위에서부터 그대로 읽고 굴릴 수 있게 세 갈래로 나눴습니다.<br>
+        <b>① 소울번 O/X</b> — 내 4장의 실제 소울번 스킬(<b>몇 스·몇 소울·무엇이 붙는지</b>)과 개전 소울 공급원(<b>타그헬의 고서를 낀 마도사</b> / <b>레테 첫 소울번 무료</b>)으로 갈립니다. 가능하면 <b>누가 몇 스(N소울)를 누구에게, 왜</b>(효저 무시 확정·추가 턴 연타·협공 점사)를 1순위·2순위로 적고, 없으면 <b>1스·2스로 소울 수급 → 2~3턴 확정 턴에 소울번</b>으로 안내합니다. 레테는 첫 1회만 무료라는 점도 따로 짚습니다.<br>
+        <b>② 상황별 킬 전환</b> — 기본 1~3순위 아래에 ⑴ <b>체력 적은 적 마무리</b>(단, 이 판 상대에 <b>부활·불사·신성한 희생·사망 트리거</b>가 있으면 소멸·불사해제 없이 마무리 금지), ⑵ <b>나보다 턴이 먼저 오는 위험 카드</b>(CC·쿨밀기·부활/정화 힐러·광역 폭딜 — 그 상대 이름을 직접 지목해 쿨밀기·봉인·소멸로 먼저 자르기), ⑶ <b>아무도 못 잡는 턴</b>(보호막·분배·회복으로 한 턴 넘기고 다음 딜러 턴에 점사 재개)을 적습니다. 8명 <b>턴 순서</b>도 함께 보여 줍니다.<br>
+        최종 4:4 확정이면 이 섹션이 <b>펼쳐진 채 맨 위</b>에 오고, 밴 전에는 접혀 있어 3초 브리핑만 보입니다.</dd>
+        <dt>공식 하드 카운터 감점 교정 (v4.31)</dt><dd><b>2026-12-04 01:47 실레나 패배</b>에서 나온 구멍입니다. 공식 지표(<b>hard_heroes</b>)가 지목한 <b>하드 카운터 3명</b>이 392명 DB 1~4순위 <b>뒤(병합 5~7번째)</b>로 밀려 있어, 상대가 그 카드를 뽑아도 감점이 <b>-5.5가 아니라 -2.31~-2.75</b>밖에 안 들어갔습니다 — 조향사 비브리스가 리안나 루시엘라의 공식 하드 카운터인데도 <b>2픽 1위</b>로 남았습니다. 이제 <b>공식 하드 카운터는 병합 순위와 무관하게 1순위(가중 1.0)</b>으로 계산합니다(정방향 = 상대가 어려워하는 카운터 +6.5, 역방향 = 내가 약한 상성 -5.5). 392명 전수 감사 결과 <b>공식 카운터 1,167건 중 1,111건(95%)</b>이 이렇게 약화돼 있었고, 이번에 전부 교정했습니다(위치 분포: 5번째 382 · 6번째 345 · 7번째 198건). 양방향 상호 카운터 <b>25쌍</b>(슈니엘↔조향사 비브리스, 헤카테↔리안나 루시엘라 등)은 정·역방향이 함께 1.0이 되어 <b>거의 상쇄</b>되므로, 서로 카운터인 구도는 여전히 <b>실전 이긴 덱·매치업 승률</b>이 결론을 냅니다.</dd>
+        <dt>기믹 태그</dt><dd>공식 영웅 스킬 설명에서 뽑은 태그. 추천 이유의 상성 판단에 사용합니다. v4.23부터 스킬 원문은 게임 한국어 원문(e7rtabot 경유)을 내장했습니다.</dd>
+      </dl>
+      <div>
+        <div class="phead" style="border:0;padding:0 0 6px"><h2>브라우저 실시간 동기화</h2></div>
+        <div class="list" id="syncList"></div>
+      </div>
+      <div>
+        <div class="phead" style="border:0;padding:0 0 6px"><h2>참고 자료</h2></div>
+        <div class="sub" style="font-size:11px;line-height:1.6">
+          · 공식 전적 검색 <b>epic7.onstove.com/ko/gg/herorecord</b> (영웅별 픽률·승률·밴률, 어려운 영웅 3, 함께 쓴 영웅 3)<br>
+          · e7rtabot.com · dailyhub 티어표(2026-10) · Vortex Gaming 실레나 티어표(2026-09) · GameTPS 픽밴 가이드(2026-11) · 아카라이브 실레나 채널 · 에픽세븐 마이너 갤러리 뉴비 공략 · recollectx 밴픽 고찰<br>
+          · 영웅 스킬 원문: epic7db.com
+        </div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn" id="infoSync">동기화 다시 시도</button>
+      <a class="btn" href="https://epic7.onstove.com/ko/gg/herorecord" target="_blank" rel="noopener">공식 통계 열기</a>
+      <button class="btn pri" id="infoClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== meta modal ===== -->
+<div class="overlay" id="metaOv">
+  <div class="modal">
+    <h3>📊 실시간 메타 · 고승률 조합</h3>
+    <div class="body" id="metaBody"></div>
+    <div class="foot">
+      <button class="btn" id="metaSync">🔄 지금 최신화</button>
+      <a class="btn" href="https://epic7.onstove.com/ko/gg/herorecord" target="_blank" rel="noopener">공식 gg 열기</a>
+      <button class="btn pri" id="metaClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== owned modal ===== -->
+<div class="overlay" id="ownOv">
+  <div class="modal">
+    <h3>👥 내 영웅함 <span class="sub" style="font-weight:600">— 없는 영웅만 체크하면 나머지는 가진 것으로 계산합니다</span></h3>
+    <div class="body">
+      <div class="ownMode" id="ownMode">
+        <button data-ownmode="missing" class="on">✕ 없는 영웅만 체크<small>기본 · 나머지 전체 보유</small></button>
+        <button data-ownmode="owned">✓ 가진 영웅만 체크<small>가진 영웅만 골라 담기</small></button>
+      </div>
+      <div class="ownStat" id="ownStat"></div>
+      <div class="search">
+        <input id="oq" type="text" placeholder="영웅 검색 (이름·초성)">
+      </div>
+      <div class="ownTabs" id="ownTabs">
+        <button data-ownf="all" class="on">전체</button>
+        <button data-ownf="miss">없는 영웅만 보기</button>
+        <button data-ownf="have">보유만</button>
+      </div>
+      <div class="ownGrid" id="ownGrid"></div>
+    </div>
+    <div class="foot">
+      <span class="sub" style="margin-right:auto;font-size:10.5px">클릭 한 번으로 없음 ↔ 있음이 바뀌고 바로 추천에 반영됩니다.</span>
+      <button class="btn" id="ownAll">전체 있음</button>
+      <button class="btn" id="ownNone">전체 없음</button>
+      <button class="btn pri" id="ownClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== v4.23 : 영웅 수치·스킬 모달 ===== -->
+<div class="overlay" id="skOv">
+  <div class="modal">
+    <h3>📊 수치 · 스킬</h3>
+    <div class="body" id="skBody"></div>
+    <div class="foot">
+      <span class="sub" style="margin-right:auto;font-size:10px">스킬은 게임 원문(한국어)이며, 수치는 19,438판 실전 전적입니다.</span>
+      <button class="btn pri" id="skClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script id="meta-data" type="application/json">{{data/meta-data.json}}</script>
+<script id="daily-data" type="application/json">{{data/daily-data.json}}</script>
+<!-- v4.10 : 392명 전 캐릭터 카운터·기믹·소울번 DB (work/full_counter_app.json) — 자동 갱신이 meta-data를 덮어써도 코드가 이 블록에서 다시 병합한다 -->
+<script id="skill-data" type="application/json">{{data/skill-data.json}}</script>
+<script id="full-counter" type="application/json">{{data/full-counter.json}}</script>
+<script id="skill-prof" type="application/json">{{data/skill-prof.json}}</script>
+<script id="skill-ko" type="application/json">{{data/skill-ko.json}}</script>
+<script id="formation-data" type="application/json">{{data/formation-data.json}}</script>
+<script id="equip-data" type="application/json">{{data/equip-data.json}}</script>
+<script id="player-data" type="application/json">{{data/player-data.json}}</script>
+<script id="patch-data" type="application/json">{{data/patch-data.json}}</script>
+<script id="order-data" type="application/json">{{data/order-data.json}}</script>
+<script id="opp-preplan" type="application/json">{{data/opp-preplan.json}}</script>
+<script id="match-data" type="application/json">{{data/match-data.json}}</script>
+<script id="match-db" type="application/json">{{data/match-db.json}}</script>
+<script id="recent-data" type="application/json">{{data/recent-data.json}}</script>
+<script id="recent-db" type="application/json">{{data/recent-db.json}}</script>
+<script>
+{{js}}
+</script>
+</body>
+</html>
+{{build-notes.html}}
