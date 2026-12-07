@@ -146,8 +146,8 @@ function lmMatchup(mine, foe){
   /* 2) 생명력 — 공략도감 생명력 분포 상위 */
   foe.forEach(function(c){
     const hp = hbStat(c, 'hp'), rk = hbHpRank(c);
-    if(hp && rk != null && rk >= 0.8){
-      const ans = mine.filter(function(m){ return skHasTag(m, ['고정피해','관통']) || /최대 생명력에 비례/.test(JSON.stringify((ski(m)||{}).sk||'')) ; });
+    if(hp && rk != null && rk >= 0.9){
+      const ans = mine.filter(function(m){ return skHasTag(m, ['고정피해','관통']) || /대상의 최대 생명력|대상 최대 생명력/.test(JSON.stringify((ski(m)||{}).sk||'')) ; });
       out.keys.push({k:'hp', lv:1, t:'<b>생명력 높음</b> — '+esc(nm(c))+' 생명력 약 '+hp.toLocaleString()+' (전체 상위 '+Math.max(1,Math.round(100*(1-rk)))+'%)'
         +(ans.length?' · 우리 '+ans.map(function(m){ return esc(nm(m)); }).join('·')+'의 관통/고정·비례 피해로 처리':' · 우리 쪽에 관통·고정 피해가 없어 오래 걸릴 수 있음')});
     }
@@ -258,6 +258,7 @@ function lmMatchupHTML(){
     + '<div class="lmNote">'+esc(LM.src||'')+(evTxt?' · '+evTxt:'')+'</div>'
     + (pairs ? '<div class="lmH">승률을 움직이는 맞대결·시너지</div><ul class="lmL">'+pairs+'</ul>' : '')
     + (keys ? '<div class="lmH">이 판의 변수</div><ul class="lmL">'+keys+'</ul>' : '')
+    + (function(){ const ch = hbChanges(mine.concat(foe)); return ch.length ? '<div class="lmH">최근 감지된 변화</div><ul class="lmL">'+ch.slice(0,4).map(function(c){ return '<li>'+hbChangeTxt(c)+'</li>'; }).join('')+'</ul>' : ''; })()
     + (tg ? '<div class="lmH">점사 순서</div><ol class="lmL">'+tg+'</ol>' : '')
     + (od ? '<div class="lmH">스킬 순서 (속도 순)</div><ul class="lmL">'+od+'</ul>' : '')
     + '<div class="lmNote">전투 중 턴 기록은 공개되지 않아, 점사·스킬 순서는 실전 승패·피해 비중·스킬 효과로 정한 제안입니다.</div>'
@@ -267,7 +268,7 @@ function lmMatchupHTML(){
 /* 카드 상세: 공략도감 빌드 + 랭커 실전 빌드 */
 function hbCardHTML(code){
   const o = hbO(code), r = hbR(code);
-  if(!o && !r) return '';
+  if(!o && !r && !hbChanges([code]).length) return '';
   const rows = [];
   if(o && o.st){
     const st = o.st, f = function(k, lab, pct){ return st[k] ? lab+' '+st[k][1].toLocaleString()+(pct?'%':'') : ''; };
@@ -275,12 +276,29 @@ function hbCardHTML(code){
   }
   if(o && o.sets && o.sets.length) rows.push('<div class="skRow"><b>많이 쓰는 세트</b><span>'+o.sets.slice(0,3).map(function(s){ return esc(hbSetTxt(s[0]))+' '+pc(s[1])+'%'; }).join(' · ')+'</span></div>');
   if(o && o.arts && o.arts.length) rows.push('<div class="skRow"><b>아티팩트</b><span>'+o.arts.slice(0,3).map(function(a){ return esc(eqArtKo(a[0]))+' '+pc(a[1])+'%'; }).join(' · ')+'</span></div>');
+  if(o && o.single) rows.push('<div class="skRow"><b>참고</b><span>공략도감 상세가 없는 영웅이라 착용 순위(단일 세트 기준)만 표시</span></div>');
   if(o && o.ee && o.ee.length) rows.push('<div class="skRow"><b>전용 장비</b><span>'+o.ee.map(function(e){ return 'S'+e[0]+' 강화 '+pc(e[1])+'%'; }).join(' · ')+'</span></div>');
   if(r && r.n >= 10){
     rows.push('<div class="skRow"><b>랭커 실전 '+r.n+'판</b><span>승률 '+pc(r.wr)+'% · 팀 피해 '+pc(r.dmg)+'% · 받은 피해 '+pc(r.tak)+'% · MVP '+pc(r.mvp)+'%'+(r.first!=null?' · 선턴 '+pc(r.first)+'%':'')+'</span></div>');
     if(r.sets && r.sets.length) rows.push('<div class="skRow"><b>실전 세트 승률</b><span>'+r.sets.slice(0,3).map(function(s){ return esc(hbSetTxt(s[0]))+' '+pc(s[2])+'% ('+s[1]+')'; }).join(' · ')+'</span></div>');
     if(r.arts && r.arts.length) rows.push('<div class="skRow"><b>실전 아티 승률</b><span>'+r.arts.slice(0,3).map(function(a){ return esc(eqArtKo(a[0]))+' '+pc(a[2])+'% ('+a[1]+')'; }).join(' · ')+'</span></div>');
   }
+  const ch = hbChanges([code]);
+  if(ch.length) rows.push('<div class="skRow"><b>최근 변화</b><span>'+ch.slice(0,3).map(hbChangeTxt).join('<br>')+'</span></div>');
   return '<div class="skH" style="margin-top:2px">🛠 <b>빌드</b><span style="color:#6f86a6;font-weight:700">공략도감'+(HB.week?' ~'+esc(HB.week):'')+(r?' · 랭커 실전':'')+'</span></div><div class="skRows hbRows">'+rows.join('')+'</div>';
 }
 function hbNewHeroes(){ return (HB && HB.new) || []; }
+/* 매일 23시에 감지한 변화(새 영웅·새 장비·1순위 세트/아티 변경·실전 승률/픽률 급변) */
+function hbChanges(codes){
+  const all = (HB && HB.changes) || [];
+  return all.filter(function(c){ return !codes || codes.indexOf(c.c) >= 0; }).slice(-6).reverse();
+}
+function hbChangeTxt(c){
+  const ic = {hero:'🆕', gear:'🧰', build:'🛠', win:(c.to>c.from?'📈':'📉'), pick:(c.to>c.from?'🔺':'🔻')}[c.k] || '•';
+  let t = c.t;
+  if(c.k==='build' && c.from && c.to){
+    const f = c.f==='sets' ? hbSetTxt : eqArtKo;
+    t = esc((H[c.c]?H[c.c].name:c.c))+' '+(c.f==='sets'?'1순위 세트':'1순위 아티팩트')+' '+esc(f(c.from))+' → '+esc(f(c.to));
+  } else t = esc(t);
+  return ic+' '+t+' <small>('+esc(String(c.d).slice(5))+')</small>';
+}
