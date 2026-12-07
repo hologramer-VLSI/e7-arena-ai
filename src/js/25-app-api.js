@@ -42,5 +42,7 @@ window.__app = {get S(){return S;}, slotSplit:slotSplit, heroModeTot:heroModeTot
     dataEvidence:dataEvidence, theoryCap:theoryCap, slotRoleFit:slotRoleFit, banResilience:banResilience, planBOf:planBOf, THEO_K:THEO_K, THEO_N_FULL:THEO_N_FULL,
     /* v4.41 검증용 노출 — 화력 등급 단일화·5픽 최종 밴 이후 4:4·부활 봉쇄 */
     fireGrade:fireGrade, fireComp:fireComp, FIRE_TARGET:FIRE_TARGET,
-    postBanEstOf:postBanEstOf, blendPostBan:blendPostBan, roleShort:roleShort, roleLabel:roleLabel};
+    postBanEstOf:postBanEstOf, blendPostBan:blendPostBan, roleShort:roleShort, roleLabel:roleLabel,
+    /* v5.0 검증용 노출 — 실전 학습 모델·영웅 빌드 */
+    get LM(){return LM;}, get HB(){return HB;}, lmWin:lmWin, lmLogit:lmLogit, lmDelta:lmDelta, lmMatchup:lmMatchup, lmMatchupHTML:lmMatchupHTML, hbCardHTML:hbCardHTML, hbSpd:hbSpd, hbNewHeroes:hbNewHeroes};
 })();

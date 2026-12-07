@@ -456,7 +456,8 @@ function skillPanelHTML(code, rec){
           + (thin>=0.30?'<br>· 이 상대 조합은 <b>실전 표본이 얇아</b> 스킬·수치 기준 판단이 더 큽니다':(thin>0?'<br>· 표본이 넉넉하지 않아 스킬·수치를 함께 봅니다':''))+'</div>'
         : (thin>=0.30 ? '<div class="skNote"><b>유사 판 부족 → 수치·스킬 상성 기준 추천</b> — 이 조합을 이긴 실전 표본이 얇아, 아래 스킬 설명으로 직접 판단하세요.</div>' : ''))
     + '<div class="skH" style="margin-top:2px">📖 <b>스킬 설명</b><span style="color:#6f86a6;font-weight:700">'+esc(src)+'</span></div>'
-    + skSkillRows(code);
+    + skSkillRows(code)
+    + hbCardHTML(code);   /* v5.0 : 공략도감·랭커 실전 빌드 */
 }
 function toggleSkillPanel(btn){
   const card = btn.closest('[data-reccard]'); if(!card) return;

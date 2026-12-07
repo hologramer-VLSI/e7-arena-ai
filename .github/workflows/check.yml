@@ -18,9 +18,13 @@ jobs:
       - name: index.html 이 src/ 와 일치
         run: python3 tools/build.py --check
       - name: 갱신 파이프라인 오프라인 테스트
-        run: python3 tools/refresh/test_refresh.py
+        run: |
+          python3 tools/refresh/test_refresh.py
+          python3 tools/learn/test_learn.py
       - name: 공식 전적검색 API 접속 확인
         run: |
           python3 tools/refresh/collect.py --world world_kor --top 3
           python3 tools/refresh/build_data.py
           cat collect/last_run.json
+      - name: 공략도감 API 접속 확인(영웅 3명)
+        run: python3 tools/refresh/hero_builds.py --max 3

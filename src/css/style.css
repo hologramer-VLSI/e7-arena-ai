@@ -1253,3 +1253,11 @@ button{font-family:inherit}
   #logOv .logList{max-height:28vh}
   .chip.log .lg,.chip.log .sm{display:none}
 }
+/* v5.0 : 실전 학습 매치업 */
+.lmBox .pbB{display:grid;gap:4px}
+.lmBox .lmH{font-size:11px;font-weight:900;color:#9cc0ff;margin-top:4px}
+.lmBox .lmL{margin:0;padding-left:18px;font-size:11.5px;line-height:1.6;color:#d7e3f4}
+.lmBox .lmL li.good{color:#9be3b0}
+.lmBox .lmL li.bad{color:#ffb3c0}
+.lmBox .lmL li.hot{color:#ffd97a}
+.lmBox .lmNote{font-size:10.5px;color:#8aa0bf;line-height:1.5}

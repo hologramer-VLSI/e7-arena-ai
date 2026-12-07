@@ -81,10 +81,24 @@ def fit(games, l2=None, epochs=25, lr=0.08, seed=7, min_count=None):
     return {k: v for k, v in w.items() if abs(v) > 1e-4}, cnt
 
 
-def brier(w, games):
+def fit_scale(w, games):
+    """떼어 둔 판에서 logit 배율 a 를 고른다(P = σ(a·z)). 1보다 작으면 모델이 과신한다는 뜻."""
+    zs = [(sum(w.get(k, 0.0) * s for k, s in features(A, B, first)), y) for A, B, y, first, _ in games]
+    best = (1e9, 1.0)
+    for i in range(10, 151, 5):
+        a = i / 100
+        ll = 0.0
+        for z, y in zs:
+            p = sigmoid(a * z)
+            ll -= math.log(p if y else 1 - p)
+        best = min(best, (ll, a))
+    return best[1]
+
+
+def brier(w, games, scale=1.0):
     tot = ws = ll = acc = 0.0
     for A, B, y, first, wt in games:
-        p = predict(w, A, B, first)
+        p = sigmoid(scale * sum(w.get(k, 0.0) * s for k, s in features(A, B, first)))
         tot += (p - y) ** 2
         ll += -math.log(p if y else 1 - p)
         acc += (p > 0.5) == (y == 1)

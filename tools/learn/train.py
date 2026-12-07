@@ -84,17 +84,24 @@ def main():
     tr = [g for d, g in new if d[:10] < cut]
     te = [g for d, g in new if d[:10] >= cut]
     ev = None
+    scale = 1.0
     if len(te) >= 200:
         w, _ = model.fit(old + tr, l2=L2, epochs=a.epochs)
-        m = model.brier(w, te)
-        base = model.brier({}, te)
-        ev = {'from': cut, 'to': last_day, 'n': m['n'], 'brier': m['brier'], 'acc': m['acc'],
+        # 떼어 둔 판의 앞 절반으로 과신 배율을 고르고, 뒤 절반으로 평가한다
+        half = len(te) // 2
+        scale = model.fit_scale(w, te[:half])
+        raw = model.brier(w, te[half:])
+        m = model.brier(w, te[half:], scale)
+        print('배율 %.2f · 배율 전 Brier %.4f → 후 %.4f' % (scale, raw['brier'], m['brier']), flush=True)
+        base = model.brier({}, te[half:])
+        ev = {'from': cut, 'to': last_day, 'n': m['n'], 'scale': scale, 'brier': m['brier'], 'acc': m['acc'],
               'logloss': m['logloss'], 'brier50': base['brier']}
         print('평가(%s~%s, %d판): Brier %.4f · 정확도 %.1f%% (50%% 고정 %.4f)'
               % (cut, last_day, m['n'], m['brier'], m['acc'] * 100, base['brier']), flush=True)
     games = old + [g for _, g in new]
     w, cnt = model.fit(games, l2=L2, epochs=a.epochs)
     out = export(w, cnt, ev, len(old), len(new), last_day)
+    out['cal'] = scale
     with open(a.out, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
     print('작성: %s (영웅 %d · 시너지 %d · 상성 %d)' % (a.out, len(out['h']), len(out['s']), len(out['x'])))

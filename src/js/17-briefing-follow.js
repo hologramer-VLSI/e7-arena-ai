@@ -1164,6 +1164,7 @@ function battlePlanHTML(){
   }
   return '<div class="planBox'+(p.final?'':' pre')+'">'
     + briefHTML(p)
+    + lmMatchupHTML()   /* v5.0 : 실전 학습 매치업 · 변수 · 점사/스킬 순서 */
     /* v4.33 : 3초 브리핑은 그대로 — 그 아래에 '따라 하기' 분기 지침을 따로 접어 둔다 */
     + followHTML(p)
     + '<details class="pbDeep"><summary>▶ 상세 분석 보기<span class="pbSum">'
