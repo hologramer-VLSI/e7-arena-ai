@@ -72,16 +72,21 @@ python3 tools/build.py --check    # index.html 이 src/ 와 맞는지 확인
 node tools/smoke_test.js http://127.0.0.1:8001/index.html http://127.0.0.1:8000/
 ```
 
-### 매일 23시 데이터 갱신 가져오기
+### 매일 23시 데이터 갱신 (이 저장소 전용)
 
-지금 매일 갱신(`epic7_rta_refresh.py`, `epic7_rta_recent_update.py`)은 **epic7-rta 저장소의 index.html 줄을
-직접 바꿔** 커밋합니다. 이 저장소로 최신 데이터를 가져오려면:
+`.github/workflows/daily-refresh.yml` 이 매일 **23:00 KST**(14:00 UTC)에 GitHub Actions에서 돈다.
+epic7-rta 와는 따로 움직인다.
 
-```bash
-curl -sL https://raw.githubusercontent.com/hologramer-VLSI/epic7-rta/main/index.html -o /tmp/live.html
-python3 tools/split.py /tmp/live.html --data-only   # src/data/*.json 만 갱신 (코드는 그대로)
-python3 tools/build.py
-```
+1. `tools/refresh/collect.py` — 공식 전적검색 API로 한국 서버 상위 100명 랭커의 최근 전투를 받아
+   `collect/matches.jsonl` 에 쌓는다(battle_seq 로 중복 제거, 닉네임·회원 번호는 저장하지 않음).
+   - `getSeasonList` → `getWorldUserRankingDetail`(랭커 목록) → `getBattleList`(한 명당 최근 최대 100판)
+2. `tools/refresh/build_data.py` — 쌓인 판으로 `src/data` 의 세 블록을 다시 쓴다.
+   - `recent-db`: 기존 판 + '기존 마지막 날 다음 날 ~ 어제' 판 (오늘 판은 내일 하루치로 더함)
+   - `daily-data`: 최근 7일(어제까지) 영웅별 픽·밴·픽 순서·프리밴
+   - `meta-data`: 갱신 시각만
+3. `tools/build.py` 로 `index.html` 을 다시 만들고 main 에 커밋 → GitHub Pages 가 자동 반영.
 
-나중에 갱신 스크립트가 `src/data/<id>.json` 을 직접 쓰고 `tools/build.py` 를 부르도록 바꾸면 이 단계가 필요 없습니다.
+직접 돌리기: 저장소 **Actions** 탭 → daily-refresh → Run workflow.
+오프라인 점검: `python3 tools/refresh/test_refresh.py`.
+
 데이터 출처는 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) 참고.
