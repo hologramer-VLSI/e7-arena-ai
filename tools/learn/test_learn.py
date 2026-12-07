@@ -95,7 +95,27 @@ def t_detail():
     print('4) 공략도감 분포 → 속도 중앙값 %d · 세트 코드 변환' % q[1])
 
 
+def t_shift():
+    import datetime
+    rows, rnd = [], random.Random(5)
+    base = datetime.date(2026, 12, 1)
+    for i in range(1700):
+        day = (base + datetime.timedelta(days=i % 17)).isoformat()
+        recent = (i % 17) >= 14
+        heroes = ['c%04d' % k for k in rnd.sample(range(30), 10)]
+        if 'c0001' in heroes[:5]:
+            fp_win = 1 if rnd.random() < (0.85 if recent else 0.5) else 0
+        else:
+            fp_win = rnd.randint(0, 1)
+        rows.append({'day': day + ' 10:00:00', 'fp': heroes[:5], 'sp': heroes[5:], 'fpBan': heroes[4], 'spBan': heroes[9], 'fpWin': fp_win})
+    out = hero_builds.meta_shift(rows, (base + datetime.timedelta(days=16)).isoformat())
+    hit = [o for o in out if o['code'] == 'c0001' and o['kind'] == 'win']
+    assert hit and hit[0]['to'] > hit[0]['from'], out
+    print('5) 실전 승률 급변 감지: c0001 %.1f%% → %.1f%%' % (hit[0]['from'], hit[0]['to']))
+
+
 if __name__ == '__main__':
+    t_shift()
     t_model()
     t_rta(t_parse())
     t_detail()

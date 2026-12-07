@@ -92,6 +92,10 @@ epic7-rta 와는 따로 움직인다.
    - 공식 공략도감(`api.onstove.com/pub-meta/v1.0/epic7/guide/hunt/hero-detail-for-game`)에서 영웅별 많이 쓰는
      세트 조합·아티팩트·전용 장비 강화 스킬·스탯 분포(속도·생명력·공격력·방어력·치명·치피·적중·저항 분위수).
      주 1회 바뀌는 자료라 주가 바뀌었을 때만 전부 다시 받는다.
+     상세가 비어 있는 영웅(주로 3성)은 착용 현황 순위(wearing-status)로 대신한다.
+   - 매일 무엇이 바뀌었는지 `hero-builds.changes` 에 쌓는다: 새 영웅, 새 장비 세트·아티팩트(equip-data 에 이름 추가),
+     공략도감 주간 갱신에서 1순위 세트·아티팩트가 바뀐 영웅, 최근 3일 실전 승률·픽률이 그 전 2주와 크게 다른 영웅
+     (밸런스 패치·새 세팅 신호). 사이트의 🧠 매치업과 카드 🛠 빌드에 '최근 변화'로 보인다.
    - 실전 판의 `teamBettleInfo`·`energyGauge`(collect.py 가 판마다 저장)로 랭커 실전 빌드별 승률,
      팀 피해 비중, 받은 피해, 회복, MVP, 부활, 시작 행동 게이지(선턴 비율)를 영웅별로 모은다 → `src/data/hero-builds.json`
 5. (v5.0) `tools/learn/train.py` — 조합 승률 모델 재학습 → `src/data/learned-model.json`

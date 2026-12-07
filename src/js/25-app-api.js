@@ -44,5 +44,5 @@ window.__app = {get S(){return S;}, slotSplit:slotSplit, heroModeTot:heroModeTot
     fireGrade:fireGrade, fireComp:fireComp, FIRE_TARGET:FIRE_TARGET,
     postBanEstOf:postBanEstOf, blendPostBan:blendPostBan, roleShort:roleShort, roleLabel:roleLabel,
     /* v5.0 검증용 노출 — 실전 학습 모델·영웅 빌드 */
-    get LM(){return LM;}, get HB(){return HB;}, lmWin:lmWin, lmLogit:lmLogit, lmDelta:lmDelta, lmMatchup:lmMatchup, lmMatchupHTML:lmMatchupHTML, hbCardHTML:hbCardHTML, hbSpd:hbSpd, hbNewHeroes:hbNewHeroes};
+    get LM(){return LM;}, get HB(){return HB;}, lmWin:lmWin, lmLogit:lmLogit, lmDelta:lmDelta, lmMatchup:lmMatchup, lmMatchupHTML:lmMatchupHTML, hbCardHTML:hbCardHTML, hbSpd:hbSpd, hbNewHeroes:hbNewHeroes, hbChanges:hbChanges};
 })();

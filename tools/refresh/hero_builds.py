@@ -11,7 +11,12 @@
 3) collect/matches.jsonl 에 쌓인 판(fb·sb)에서 랭커 실전 빌드별 승률, 준/받은 피해, 회복, 처치,
    MVP, 부활, 시작 행동 게이지(속도 싸움)를 영웅별로 모은다.
 
---offline : 1·2 를 건너뛰고 3 만 다시 계산한다(테스트용).
+4) 매일 '무엇이 바뀌었나'를 changes 에 쌓는다(최근 80건):
+   새 영웅 · 새 장비 세트/아티팩트(공식 epic7_equip.json·epic7_artifact.json → equip-data 에도 이름 추가) ·
+   공략도감 주간 갱신에서 영웅의 1순위 세트/아티팩트가 바뀐 것 · 실전 승률/픽률이 최근 3일에 크게 달라진 영웅
+   (밸런스 패치·새 세팅 신호).
+
+--offline : 1·2 를 건너뛰고 3·4(실전 변화) 만 다시 계산한다(테스트용).
 """
 import argparse, collections, datetime, gzip, io, json, os, sys, time
 import urllib.error, urllib.parse, urllib.request
@@ -111,12 +116,91 @@ def parse_detail(v):
             for e in (v.get('hero_arti') or []) if e.get('rank_arti')][:4]
     ee = [[int(e.get('enhancemen_skill') or 0), float(e.get('skill_rank_share') or 0)]
           for e in (v.get('hero_dedicated_eqip') or []) if e.get('enhancemen_skill')][:2]
+    sk = [str(e.get('skill_name') or '') for e in (v.get('hero_skills') or [])][:3]
     if not (st or sets or arts):
         return None
     # 세트 코드는 'speed,res' 처럼 set_ 접두어가 빠져 있다 → 앱 코드와 맞춘다
     sets = [['+'.join(sorted('set_' + x.strip() for x in s.split(',') if x.strip())), round(p, 1)] for s, p in sets]
     return {'n': n, 'st': st, 'sets': sets, 'arts': [[a, round(p, 1)] for a, p in arts],
-            'ee': [[i, round(p, 1)] for i, p in ee], 'reg': str(v.get('reg_date') or '')[:10]}
+            'ee': [[i, round(p, 1)] for i, p in ee], 'sk': sk, 'reg': str(v.get('reg_date') or '')[:10]}
+
+
+def ranking_fallback(code):
+    """공략도감 상세가 비어 있는 영웅(주로 3성): 착용 현황 순위(단일 세트·아티팩트)로 대신한다."""
+    e = pm('wearing-status/hero-equip-ranking', hero_code=code) or {}
+    a = pm('wearing-status/hero-artifact-ranking', hero_code=code) or {}
+    sets = [['set' + '_' + str(x.get('equip_code') or '').replace('set_', ''), round(float(x.get('specific_gravity') or 0), 1)]
+            for x in (e.get('guide_list') or []) if x.get('equip_code')][:4]
+    arts = [[str(x.get('artifact_code') or ''), round(float(x.get('specific_gravity') or 0), 1)]
+            for x in (a.get('guide_list') or []) if x.get('artifact_code')][:4]
+    if not (sets or arts):
+        return None
+    return {'n': 0, 'st': {}, 'sets': sets, 'arts': arts, 'ee': [], 'sk': [], 'single': 1}
+
+
+def sync_gear(today):
+    """공식 장비 세트·아티팩트 목록에 새 항목이 있으면 equip-data 에 이름을 붙이고 목록을 돌려준다."""
+    eq = jload('equip-data')
+    if not eq:
+        return []
+    added = []
+    for fname, key in (('epic7_equip.json', 'sets'), ('epic7_artifact.json', 'arts')):
+        try:
+            d = get_json(STATIC + fname)
+        except collect.ApiError as e:
+            print('%s 실패: %s' % (fname, e), flush=True)
+            continue
+        cur = eq.setdefault(key, {})
+        for it in (d.get('ko') or []):
+            c, nm = it.get('code'), it.get('name') or ''
+            if not c or c in cur:
+                continue
+            if key == 'sets':
+                if not c.startswith('set_'):
+                    continue
+                cur[c] = {'ko': nm.replace('의 세트', '').replace(' 세트', ''), 'pc': 2, 'eff': '', 'tags': [], 'new': today}
+            else:
+                cur[c] = {'ko': nm, 'en': '', 'eff': '', 'src': 'official', 'tags': [], 'use': 0, 'new': today}
+            added.append((key, c, nm))
+    if added:
+        jsave('equip-data', eq)
+    return added
+
+
+def meta_shift(rows, last_day, recent=3, base=14):
+    """최근 recent 일 vs 그 전 base 일: 승률·픽률이 크게 달라진 영웅(밸런스 패치·새 세팅 신호)."""
+    import math
+    end = datetime.date.fromisoformat(last_day)
+    r0 = (end - datetime.timedelta(days=recent - 1)).isoformat()
+    b0 = (end - datetime.timedelta(days=recent + base - 1)).isoformat()
+    cnt = {'r': collections.Counter(), 'b': collections.Counter()}
+    win = {'r': collections.Counter(), 'b': collections.Counter()}
+    games = {'r': 0, 'b': 0}
+    for r in rows:
+        d = r['day'][:10]
+        k = 'r' if r0 <= d <= last_day else ('b' if b0 <= d < r0 else None)
+        if not k:
+            continue
+        games[k] += 1
+        for picks, ban, w in ((r['fp'], r['fpBan'], r['fpWin']), (r['sp'], r['spBan'], 1 - r['fpWin'])):
+            for c in picks:
+                if c != ban:
+                    cnt[k][c] += 1
+                    win[k][c] += w
+    out = []
+    if games['r'] < 150 or games['b'] < 300:
+        return out
+    for c in set(cnt['r']) | set(cnt['b']):
+        nr, nb = cnt['r'][c], cnt['b'][c]
+        pr, pb = 100 * nr / games['r'], 100 * nb / games['b']
+        if nr >= 40 and nb >= 40:
+            wr, wb = win['r'][c] / nr, win['b'][c] / nb
+            se = math.sqrt(wr * (1 - wr) / nr + wb * (1 - wb) / nb) or 1
+            if abs(wr - wb) >= 0.07 and abs(wr - wb) / se >= 2.5:
+                out.append({'code': c, 'kind': 'win', 'from': round(100 * wb, 1), 'to': round(100 * wr, 1), 'n': nr})
+        if nr >= 30 and (pr >= 2 * max(pb, 1.5) or (nb >= 60 and pr <= pb / 2.5)):
+            out.append({'code': c, 'kind': 'pick', 'from': round(pb, 1), 'to': round(pr, 1), 'n': nr})
+    return out
 
 
 def official_heroes():
@@ -232,12 +316,20 @@ def main():
     out = {'v': 1, 'built': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'),
            'src': {'o': '공식 공략도감 착용 현황(api.onstove.com pub-meta, 주 1회 갱신)',
                    'r': '랭커 실전 getBattleList teamBettleInfo·energyGauge'},
-           'week': prev.get('week'), 'new': prev.get('new', []), 'o': prev.get('o', {})}
+           'week': prev.get('week'), 'new': prev.get('new', []), 'o': prev.get('o', {}),
+           'changes': prev.get('changes', [])}
+    changes = []
+    names = {h[0]: h[1] for h in (jload('meta-data') or {}).get('heroes', [])}
 
     if not a.offline:
         official = official_heroes()
         added, out['new'] = sync_new_heroes(official, out['new'], today)
         print('공식 영웅 %d명 · 새 영웅 %s' % (len(official), ', '.join(added) or '없음'), flush=True)
+        for c in added:
+            names[c] = official[c].get('name') or c
+            changes.append({'d': today, 'k': 'hero', 'c': c, 't': '새 영웅 %s 추가' % names[c]})
+        for key, c, nm in sync_gear(today):
+            changes.append({'d': today, 'k': 'gear', 'c': c, 't': '새 %s %s' % ('장비 세트' if key == 'sets' else '아티팩트', nm)})
         try:
             lu = pm('wearing-status/last-update-time') or {}
             week = str(lu.get('week_end_date') or '')
@@ -252,6 +344,8 @@ def main():
         for i, code in enumerate(todo, 1):
             try:
                 d = parse_detail(pm('hunt/hero-detail-for-game', stage=1, hero_code=code, strategy_type=0, boss_type=1))
+                if not d:
+                    d = ranking_fallback(code)
                 fails = 0
             except collect.ApiError as e:
                 fails += 1
@@ -260,6 +354,14 @@ def main():
                     break
                 continue
             if d:
+                old = out['o'].get(code)
+                if old and not old.get('single') and not d.get('single'):
+                    for k, lab, fmt in (('sets', '1순위 세트', lambda x: x), ('arts', '1순위 아티팩트', lambda x: x)):
+                        a0 = old.get(k) and old[k][0][0]
+                        a1 = d.get(k) and d[k][0][0]
+                        if a0 and a1 and a0 != a1:
+                            changes.append({'d': today, 'k': 'build', 'c': code, 'f': k, 'from': a0, 'to': a1,
+                                            't': '%s %s 변경' % (names.get(code, code), lab)})
                 out['o'][code] = d
                 got += 1
             if i % 50 == 0:
@@ -270,6 +372,23 @@ def main():
 
     rows = list(collect.load_store().values())
     out['r'], out['rMeta'] = rta_stats(rows)
+    if rows:
+        last_day = max(r['day'][:10] for r in rows)
+        for s in meta_shift(rows, last_day):
+            nm = names.get(s['code'], s['code'])
+            t = ('%s 실전 승률 %.1f%% → %.1f%%' if s['kind'] == 'win' else '%s 실전 픽률 %.1f%% → %.1f%%') % (nm, s['from'], s['to'])
+            changes.append({'d': last_day, 'k': s['kind'], 'c': s['code'], 'from': s['from'], 'to': s['to'], 'n': s['n'], 't': t})
+    # 같은 날 같은 내용은 한 번만
+    seen = {(c['d'], c['k'], c.get('c'), c.get('f')) for c in out['changes']}
+    for c in changes:
+        key = (c['d'], c['k'], c.get('c'), c.get('f'))
+        if key not in seen:
+            out['changes'].append(c)
+            seen.add(key)
+    out['changes'] = out['changes'][-80:]
+    print('감지한 변화 %d건' % len(changes))
+    for c in changes[:20]:
+        print('  ·', c['t'])
     print('실전 빌드: %d판 · 영웅 %d명' % (out['rMeta']['games'], len(out['r'])))
     jsave('hero-builds', out)
 
