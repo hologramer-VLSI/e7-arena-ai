@@ -1,0 +1,26 @@
+# PR·푸시 점검: 빌드 일치 + 갱신 파이프라인 오프라인 테스트 + 공식 API 접속 확인(랭커 3명만, 커밋 없음)
+name: check
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: index.html 이 src/ 와 일치
+        run: python3 tools/build.py --check
+      - name: 갱신 파이프라인 오프라인 테스트
+        run: python3 tools/refresh/test_refresh.py
+      - name: 공식 전적검색 API 접속 확인
+        run: |
+          python3 tools/refresh/collect.py --world world_kor --top 3
+          python3 tools/refresh/build_data.py
+          cat collect/last_run.json

@@ -1,0 +1,44 @@
+# 매일 밤 11시(KST) 공식 전적검색에서 랭커 실전을 모아 데이터 3종을 갱신하고 사이트를 다시 빌드한다.
+# 직접 돌리기: Actions 탭 → daily-refresh → Run workflow
+name: daily-refresh
+
+on:
+  schedule:
+    - cron: '0 14 * * *'          # 14:00 UTC = 23:00 KST (GitHub 사정으로 몇십 분 늦을 수 있음)
+  workflow_dispatch:
+    inputs:
+      top:
+        description: '랭커 몇 명까지 볼지'
+        default: '100'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 전적 수집
+        run: python3 tools/refresh/collect.py --world world_kor --top "${{ github.event.inputs.top || '100' }}"
+      - name: 데이터 블록 갱신 + 빌드
+        run: |
+          python3 tools/refresh/build_data.py
+          python3 tools/build.py
+          python3 tools/build.py --check
+      - name: 커밋·푸시
+        run: |
+          git config user.name  "e7-arena-ai bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add collect src/data index.html
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "매일 실전 데이터 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push
