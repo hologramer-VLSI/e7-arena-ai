@@ -138,11 +138,14 @@ def ranking_fallback(code):
     return {'n': 0, 'st': {}, 'sets': sets, 'arts': arts, 'ee': [], 'sk': [], 'single': 1}
 
 
-def sync_gear(today):
-    """공식 장비 세트·아티팩트 목록에 새 항목이 있으면 equip-data 에 이름을 붙이고 목록을 돌려준다."""
+def sync_gear(today, seen):
+    """공식 장비 세트·아티팩트 목록에서 처음 보는 코드를 찾는다.
+    공식 목록에는 토벌·이벤트용 세트도 섞여 있으므로, 처음 돌 때(seen 이 비어 있을 때)는 기준만 저장하고
+    알리지 않는다. 그 뒤로 새로 생긴 코드만 equip-data 에 이름을 붙이고 돌려준다."""
     eq = jload('equip-data')
     if not eq:
         return []
+    first = not seen
     added = []
     for fname, key in (('epic7_equip.json', 'sets'), ('epic7_artifact.json', 'arts')):
         try:
@@ -152,8 +155,11 @@ def sync_gear(today):
             continue
         cur = eq.setdefault(key, {})
         for it in (d.get('ko') or []):
-            c, nm = it.get('code'), it.get('name') or ''
-            if not c or c in cur:
+            c, nm = it.get('code'), (it.get('name') or '').strip()
+            if not c or c in seen.get(key, []):
+                continue
+            seen.setdefault(key, []).append(c)
+            if first or c in cur or not nm:
                 continue
             if key == 'sets':
                 if not c.startswith('set_'):
@@ -317,7 +323,7 @@ def main():
            'src': {'o': '공식 공략도감 착용 현황(api.onstove.com pub-meta, 주 1회 갱신)',
                    'r': '랭커 실전 getBattleList teamBettleInfo·energyGauge'},
            'week': prev.get('week'), 'new': prev.get('new', []), 'o': prev.get('o', {}),
-           'changes': prev.get('changes', [])}
+           'changes': prev.get('changes', []), 'gearSeen': prev.get('gearSeen') or {}}
     changes = []
     names = {h[0]: h[1] for h in (jload('meta-data') or {}).get('heroes', [])}
 
@@ -328,7 +334,7 @@ def main():
         for c in added:
             names[c] = official[c].get('name') or c
             changes.append({'d': today, 'k': 'hero', 'c': c, 't': '새 영웅 %s 추가' % names[c]})
-        for key, c, nm in sync_gear(today):
+        for key, c, nm in sync_gear(today, out['gearSeen']):
             changes.append({'d': today, 'k': 'gear', 'c': c, 't': '새 %s %s' % ('장비 세트' if key == 'sets' else '아티팩트', nm)})
         try:
             lu = pm('wearing-status/last-update-time') or {}
