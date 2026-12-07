@@ -54,7 +54,7 @@ def fake_battle():
             'enemy_deck': {'hero_list': [{'hero_code': c, 'ban': c == 'c2005', 'first_pick': 0} for c in en],
                            'preban_list': ['c9001', 'c9003']},
             'teamBettleInfo': frag('my_team', team(my, 'c1005')),
-            'teamBettleInfoenemy': frag('enemy_team', team(en, 'c2005')),
+            'teamBettleInfoenemy': frag('MY_TEAM', team(en, 'c2005')),
             'energyGauge': frag('energy_gauge', eg)}
 
 
@@ -63,6 +63,7 @@ def t_parse():
     assert r and r['fp'][0] == 'c1001' and r['fpWin'] == 1
     assert r['fb'][0] == ['efa14', 'set_immune+set_speed', 1000, 500, 10, 1, 1, 0, 50], r['fb'][0]
     assert r['sb'][3][8] == 33 and r['turn'] == 7 and r['sec'] == 92
+    assert r['fb'][4] is None and r['sb'][4] is None, '밴당한 영웅은 null'
     print('2) parse_battle: 영웅별 장비·전투 지표·시작 게이지 저장')
     return r
 

@@ -128,9 +128,11 @@ def sync_new_heroes(official, prev_new, today):
     """사이트 영웅 표에 없는 공식 영웅을 meta-data 에 붙인다. 붙인 영웅 목록을 돌려준다."""
     meta = jload('meta-data')
     known = {h[0] for h in meta['heroes']}
+    names = {h[1] for h in meta['heroes']}
     added = []
     for code, h in sorted(official.items()):
-        if code in known or not code.startswith('c'):
+        # c0xxx 는 같은 영웅의 중복 코드(예: 메르세데스 c0001·c0002), 이름이 이미 있으면 같은 영웅의 다른 코드
+        if code in known or not code.startswith('c') or code.startswith('c0') or (h.get('name') in names):
             continue
         try:
             stars = int(h.get('grade') or 5)

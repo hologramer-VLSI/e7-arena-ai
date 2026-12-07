@@ -119,9 +119,12 @@ def parse_battle(b):
     det = hero_details(b)
     extra = {}
     if det:
-        # fp·sp 와 같은 순서. 정보가 없는 영웅(밴 등)은 null
-        extra['fb'] = [det.get(c) for c in side[f]['picks']]
-        extra['sb'] = [det.get(c) for c in side[s]['picks']]
+        # fp·sp 와 같은 순서. 정보가 없는 영웅·밴당한 영웅은 null
+        # (목록 키는 판마다 my_team / MY_TEAM 으로 달라서 _first_list 로 첫 목록을 쓴다)
+        # 밴당한 영웅도 teamBettleInfo 에 빈 줄(아티·세트 없음, 0)로 들어 있으므로 null 로 바꾼다
+        pick = lambda c, ban: None if c == ban else det.get(c)
+        extra['fb'] = [pick(c, side[f]['ban']) for c in side[f]['picks']]
+        extra['sb'] = [pick(c, side[s]['ban']) for c in side[s]['picks']]
         extra['turn'] = _num(b.get('turn'))
         extra['sec'] = _num(b.get('battle_time'))
     return {**{'seq': str(b['battle_seq']), 'day': str(b.get('battle_day') or '')[:19],
