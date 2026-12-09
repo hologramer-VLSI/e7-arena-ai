@@ -44,5 +44,7 @@ function migrateDefaultOwned(){
     localStorage.setItem('e7rta.ownedFix.v452', '1');
   }catch(e){}
 }
-const EL = {fire:['화염','#ff6b4a'],ice:['냉기','#57c8ff'],wind:['자연','#3ee08a'],light:['빛','#ffd75e'],dark:['어둠','#b98cff']};
+const EL = {fire:['화염','#ff6b4a'],ice:['냉기','#57c8ff'],wind:['자연','#3ee08a'],light:['빛','#ffd75e'],dark:['어둠','#b98cff'],aether:['에테르','#e8e3ff']};
+/* v5.1 : 2026-12-10 업데이트 신규 속성 '에테르' — 공식 코드 표기가 확정되지 않아 aether/ether 류는 모두 aether 로 맞춘다 */
+function normEl(e){ const s=String(e||'').toLowerCase(); return (s.indexOf('aeth')>=0 || s.indexOf('ether')>=0 || s==='에테르') ? 'aether' : (e||''); }
 const JOB = {warrior:'전사',knight:'기사',assassin:'도적',ranger:'사수',mage:'마법사',manauser:'정령사'};

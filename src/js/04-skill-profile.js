@@ -38,10 +38,14 @@ function skPassive(code, flag){
   return 0;
 }
 function skSkillLabel(code, flag){ const i=skSkill(code,flag); return i ? i+'스('+SKLAB[flag]+')' : ''; }
-/* 속성 상성 — 화염>자연>냉기>화염, 빛↔어둠은 서로 우위 */
+/* 속성 상성 — 화염>자연>냉기>화염, 빛↔어둠은 서로 우위
+   v5.1 : 에테르(2026-12-10~) — 빛·어둠에 유리, 화염·냉기·자연에 불리 */
 const EL_BEAT = {fire:'wind', ice:'fire', wind:'ice'};
+const EL_STD = {fire:1, ice:1, wind:1};
 function elDiff(a, b){
   if(!a || !b || a===b) return 0;
+  if(a==='aether') return (b==='light'||b==='dark') ? 1 : (EL_STD[b] ? -1 : 0);
+  if(b==='aether') return (a==='light'||a==='dark') ? -1 : (EL_STD[a] ? 1 : 0);
   if((a==='light'&&b==='dark') || (a==='dark'&&b==='light')) return 1;
   if(a==='light'||a==='dark'||b==='light'||b==='dark') return 0;
   if(EL_BEAT[a]===b) return 1;

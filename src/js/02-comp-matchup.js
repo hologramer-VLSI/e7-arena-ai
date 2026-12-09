@@ -39,9 +39,9 @@ function globalReviveBlock(code){
 /* '대상이 X속성이라면 피해량이 증가' — 내 어느 속성이 몇 명인지로 조합 감점 */
 function elemBonusOf(code){
   const t = immPhrase(code);
-  const m = t.match(/대상이\s*(광|암|화염|냉기|자연)\s*속성이라면\s*피해량이\s*증가/);
+  const m = t.match(/대상이\s*(광|암|화염|냉기|자연|에테르)\s*속성이라면\s*피해량이\s*증가/);
   if(!m) return null;
-  return {'광':'light','암':'dark','화염':'fire','냉기':'ice','자연':'wind'}[m[1]] || null;
+  return {'광':'light','암':'dark','화염':'fire','냉기':'ice','자연':'wind','에테르':'aether'}[m[1]] || null;
 }
 /* 전장 속도 상한(하르세티형) */
 function speedCapOf(code){
@@ -329,7 +329,7 @@ function compMatchup(mine, foe){
 let PUN = null;
 function punishers(){
   if(PUN) return PUN;
-  const e = {light:[], dark:[], fire:[], ice:[], wind:[]}, r = [], s = [];
+  const e = {light:[], dark:[], fire:[], ice:[], wind:[], aether:[]}, r = [], s = [];
   LIST.forEach(function(hh){
     const c = hh.code;
     const el = elemBonusOf(c); if(el && e[el]) e[el].push(c);

@@ -292,7 +292,7 @@ Object.keys(CTR_DROP).forEach(function(k){
 const H = {}, LIST = [];
 META.heroes.forEach(function(h){
   const o = {
-    code:h[0], name:h[1], el:h[2], job:h[3], stars:h[4], role:h[5], tags:h[6]||'',
+    code:h[0], name:h[1], el:normEl(h[2]), job:h[3], stars:h[4], role:h[5], tags:h[6]||'',
     stat: META.stats[h[0]] || [0,50,0,999],
     ctr: META.counters[h[0]] || [], syn: META.synergy[h[0]] || [],
     ctrOff: (META.countersOfficial && META.countersOfficial[h[0]]) || [],
