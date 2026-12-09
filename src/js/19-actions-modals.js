@@ -317,6 +317,38 @@ function playerMetaHTML(){
     + '</div>';
 }
 
+/* ---------------- v5.1 : 업데이트 공지 학습(예정·적용) ---------------- */
+function updatesHTML(){
+  if(!PATD || !PATD.updates || !PATD.updates.length) return '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const KIND = {rule:'규칙', hero:'영웅', balance:'밸런스', artifact:'아티팩트', equip:'장비', system:'시스템'};
+  const list = PATD.updates.filter(function(u){
+    const ad = new Date((u.apply||'') + 'T00:00:00');
+    return !ad.getTime() || (today - ad) <= 28*864e5;          // 적용 4주 지난 공지는 숨김
+  }).slice(-4).reverse();
+  if(!list.length) return '';
+  const rows = list.map(function(u){
+    const ad = new Date((u.apply||'') + 'T00:00:00');
+    let dd = '';
+    if(ad.getTime()){
+      const k = Math.round((ad - today)/864e5);
+      dd = k>0 ? 'D-'+k : (k===0 ? '오늘 적용' : '적용 '+(-k)+'일째');
+    }
+    return '<div style="padding:6px 8px;border:1px solid #1e2c44;border-radius:7px;background:#0d1626;margin-bottom:4px">'
+      + '<div style="display:flex;gap:6px;align-items:baseline;flex-wrap:wrap"><b style="font-size:11.5px">'+esc(u.title||'')+'</b>'
+      +   '<span style="font-size:9.5px;color:#ffd75e">'+esc((u.apply||'')+' '+dd)+'</span></div>'
+      + (u.items||[]).map(function(it){
+          return '<div style="font-size:9.5px;color:#9aabc9;line-height:1.45;margin-top:2px">· <b style="color:#cfe0ff">'
+            + esc(KIND[it.kind]||it.kind||'') + '</b> ' + esc(it.text||'') + '</div>';
+        }).join('')
+      + '</div>';
+  }).join('');
+  return '<div id="updSec" style="border-top:1px solid #1e2c44;margin-top:10px;padding-top:9px">'
+    + '<div class="phead" style="border:0;padding:0 0 6px"><h2>📢 업데이트 공지 학습</h2>'
+    +   '<span class="sub">공식 공지·사전 예고를 매일 확인해 적용일에 맞춰 반영</span></div>'
+    + rows + '</div>';
+}
+
 /* ---------------- v4.3p : 11/19 밸런스 패치 7종 ---------------- */
 function patchHTML(){
   if(!PATD || !PATD.heroes) return '';
@@ -395,6 +427,7 @@ function renderMeta(){
       }).join('')+'</div></div>'
     + '<div class="anRow" style="grid-template-columns:78px 1fr"><b>프리밴 1순위</b><div class="v">'+bans.slice(0,3).map(function(h){return '<b>'+esc(h.name)+'</b>('+fmt(h.ban)+'%)';}).join(' · ')+' — 상대도 같은 카드를 노립니다.</div></div>'
     + playerMetaHTML()
+    + updatesHTML()
     + patchHTML()
     + roleModelHTML()
     + matchMetaHTML();
