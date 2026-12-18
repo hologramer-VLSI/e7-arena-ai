@@ -5,7 +5,11 @@ name: daily-refresh
 
 on:
   schedule:
-    - cron: '0 14 * * *'          # 14:00 UTC = 23:00 KST (GitHub 사정으로 몇십 분 늦을 수 있음)
+    # GitHub 예약은 정각에 몰려 몇 시간씩 밀리거나 빠지기도 해서, 정각을 피하고 예비 시각을 둔다.
+    # 오늘(KST) 갱신이 이미 됐으면 예비 실행은 바로 끝난다.
+    - cron: '7 14 * * *'          # 23:07 KST (본 실행)
+    - cron: '37 15 * * *'         # 00:37 KST (예비)
+    - cron: '17 18 * * *'         # 03:17 KST (예비)
   workflow_dispatch:
     inputs:
       top:
@@ -25,21 +29,39 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - name: 오늘 이미 갱신했는지 확인(예약 실행만)
+        id: guard
+        run: |
+          # 갱신 날짜 = KST 기준 12시간 앞당긴 날짜 (밤 11시~다음날 오전 11시 실행은 같은 날 몫)
+          day() { TZ=Asia/Seoul date -d "@$(( $1 - 43200 ))" +%F; }
+          last=$(git log -1 --format=%ct --grep='^매일 실전 데이터 갱신' || true)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$last" ] && [ "$(day "$last")" = "$(day "$(date +%s)")" ]; then
+            echo "오늘 몫 갱신이 이미 됨 → 건너뜀"; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != 'true'
         with:
           python-version: '3.12'
       - name: 전적 수집
+        if: steps.guard.outputs.skip != 'true'
         run: python3 tools/refresh/collect.py --world world_kor --top "${{ github.event.inputs.top || '100' }}"
       - name: 영웅 빌드(공략도감·실전) + 새 영웅 확인
+        if: steps.guard.outputs.skip != 'true'
         continue-on-error: true
         run: python3 tools/refresh/hero_builds.py
       - name: 데이터 블록 갱신 + 조합 승률 재학습 + 빌드
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 tools/refresh/build_data.py
           python3 tools/learn/train.py
           python3 tools/build.py
           python3 tools/build.py --check
       - name: 커밋·푸시
+        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name  "e7-arena-ai bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
