@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31 05:43",
+ "at": "2027-01-01 05:56",
  "world": "world_kor",
  "rankSeason": "pvp_rta_ss22",
  "seasons": [
@@ -7,10 +7,10 @@
   "pvp_rta_ss21"
  ],
  "players": 100,
- "new": 2117,
- "total": 63279,
- "before": 61162,
+ "new": 1925,
+ "total": 65204,
+ "before": 63279,
  "enriched": 0,
- "withBuild": 9893,
- "buildRows": 63279
+ "withBuild": 9890,
+ "buildRows": 65204
 }
